@@ -1,55 +1,69 @@
 # Vamp — notes pour Claude
 
-Web app iPhone (PWA) pour composer avec des suites d'accords. Hébergée sur GitHub Pages, installée via Safari → « Sur l'écran d'accueil ».
+Web app (PWA) pour composer avec des suites d'accords, sur iPhone et sur ordinateur. Hébergée sur GitHub Pages et, pour la synchro par compte, sur Netlify. Installée via Safari → « Sur l'écran d'accueil ».
 
 ## Ce que fait l'app
 - Choix d'un style (10 : R&B, Neo-soul, Gospel, Jazz, Bossa / Disco, House, Amapiano, City pop, Lo-fi, en 2 rangées de 5), d'une tonalité (12 notes) et d'un mode (Maj / Min).
-- Une suite de 4 accords (pads bleus numérotés 1 à 4) + 12 autres accords du style en dessous.
+- Une suite de 1 à 12 accords (pads bleus numérotés, 4 par rangée ; plus bas au-delà de 4) + 12 autres accords du style en dessous.
 - On **tient** un pad pour jouer l'accord, on relâche pour l'arrêter. Pas de séquenceur ni de lecture auto : c'est voulu.
-- « Generate » tire une nouvelle suite du même style et du même mode : une suite écrite à la main (environ 3 fois sur 10) ou une suite fabriquée par le générateur. Les accords verrouillés restent à leur place.
-- Bouton « ← » dans la barre : revient à la suite d'avant (Generate, échange, changement de style ou de mode). Historique en mémoire seulement, rien n'est enregistré.
-- Bouton « Edit » (sous les tuiles son, au-dessus de la suite) : on touche un pad de la suite (1 à 4), puis un accord du dessous, et les deux s'échangent (au relâcher). Sous chaque pad, « Keep » verrouille l'accord pour Generate. Les accords du dessous ne bougent pas pendant l'édition.
+- « Generate » tire une nouvelle suite de 4 accords du même style et du même mode : une suite écrite à la main (environ 3 fois sur 10) ou une suite fabriquée par le générateur. Les accords verrouillés (places 1 à 4) restent à leur place.
+- Bouton « ← » dans la barre : revient à la suite d'avant (Generate, échange, ajout, retrait, changement de style, de mode, chargement depuis la bibliothèque). Historique en mémoire seulement.
+- Bouton « Edit » (sous les tuiles son, au-dessus de la suite) : on touche un pad de la suite, puis un accord du dessous, et les deux s'échangent (au relâcher). Barre Keep / Add / Remove sous la suite : Keep verrouille l'accord choisi pour Generate (places 1 à 4), Add ajoute une place après lui (copie, remplie par le prochain accord touché en dessous), Remove le retire. Les accords du dessous ne bougent pas pendant l'édition.
 - En haut : l'accord joué en grand + ses notes. À droite, 4 tuiles son : Sound (menu Juno / Rhodes / Orgue / Cordes / Pluck), FX (chorus), Filter, Release.
-- Bloc style + tonalité repliable via une ligne de résumé (Hide / Edit), état mémorisé.
-- « Share MIDI » : fichier .mid (accords plaqués, 1 mesure par accord, 110 BPM fixe, piste accords + piste basse, mêmes voicings que ceux qu'on entend) → menu de partage iOS (`navigator.share` avec un `File`). Sinon, téléchargement direct du .mid.
+- Bloc style + tonalité repliable via une ligne de résumé (Hide / Edit), état mémorisé. À sa droite, le bouton de la bibliothèque (dossier).
+- « Save » (barre du bas) : nom par défaut (« Neo D 3 ») modifiable, 12 caractères ASCII au plus (comme le boîtier), puis Save to library / Send to controller / Share MIDI.
+- Bibliothèque : liste des suites, charger, renommer, supprimer (deux appuis), envoyer une suite ou toutes au boîtier, « Load from controller » (lit les .mid du boîtier ou n'importe quel .mid). On peut aussi glisser des .mid sur la page (ordinateur).
+- Compte (version Netlify seulement) : « Sign in » avec Google, la bibliothèque se retrouve sur tous les appareils.
+- La suite en cours est gardée d'une ouverture à l'autre. Message « New version ready » quand une mise à jour arrive. L'écran reste allumé pendant qu'on joue.
 - Interface en anglais. L'option de notation « Do Ré Mi » reste en français.
+
+## Le boîtier (MIDI contrôleur de l'utilisateur, dépôt AntoinePdx/MidiControlW)
+- Format d'échange : `FORMAT_SUITES.md` du dépôt du boîtier. Fichier MIDI type 1 : piste 1 = nom de la suite (FF 03, 12 caractères), tempo, mesure, un marqueur FF 06 par accord (nom court ASCII, 8 caractères, `b` et `#`) ; piste 2 = accords, canal 1 ; piste 3 = basse, canal 2 ; une mesure par accord.
+- Vamp ajoute une armure (FF 59) et un texte « Vamp style=… » (FF 01) : le boîtier les ignore, Vamp s'en sert pour retrouver tonalité, mode et style à l'import.
+- Le boîtier apparaît comme une clé USB. Vamp dépose les suites dans son dossier `IMPORT` et lit les .mid du dossier choisi et de ses sous-dossiers (sauf `IMPORT`). Ordinateur (Chrome, Edge) : File System Access (`showDirectoryPicker`, dossier mémorisé dans IndexedDB). iPhone : menu de partage → « Enregistrer dans Fichiers », et sélecteur de fichiers pour lire. Pas de Web MIDI sur iPhone.
+- Le firmware n'a pas encore cette partie (import par clé USB, suites de plus de 7 accords) : ne pas modifier le dépôt du boîtier sans qu'on le demande.
 
 ## Fichiers
 - `index.html` : toute l'app (HTML + CSS + JS vanilla dans une IIFE).
-- `sw.js` : service worker (hors connexion, cache puis mise à jour en arrière-plan).
+- `sw.js` : service worker (hors connexion, cache puis mise à jour en arrière-plan ; ne touche jamais `/.netlify/` ni `/api/`).
 - `manifest.webmanifest`, `icons/` : installation et icônes. Logo : 5 notes sur une portée qui dessinent un V.
 - `.nojekyll` : pour GitHub Pages.
+- `netlify.toml`, `package.json`, `netlify/functions/library.mjs` : seulement pour Netlify (fonction de synchro, dépendance `@netlify/blobs`). Ne jamais installer `node_modules` dans le projet.
 
 ## Organisation du JS (index.html)
 - **Théorie** : `Q` (qualités d'accords → intervalles + symboles), `STYLES` (suites en degrés par style et par mode), `info(tok)` qui transforme un jeton en accord concret.
   - Notation des suites : `'ii:m9 V:13 I:maj9 vi:m9'`, `degré:qualité`, `@degré` = accord sur basse (ex. `IV:maj9@V`).
-  - Les 12 « autres accords » = les jetons les plus fréquents des suites du style, sans ceux de la suite en cours, triés par degré (`otherChords`), gardés dans `st.others` (un échange les modifie sur place).
+  - **Accords exacts** (importés) : jeton `~ton|jeton|nom|basse|notes` (`rawTok`, `parseRaw`, `rawInfo`) : notes MIDI exactes, tonalité d'origine, nom du fichier, accord Vamp reconnu s'il y en a un. Transposés du plus petit intervalle dans une autre tonalité. `validTok` refuse tout jeton illisible (mémoire, bibliothèque, synchro).
+  - Les 12 « autres accords » = les jetons les plus fréquents des suites du style, sans ceux de la suite en cours, complétés si besoin par les accords courants des autres styles du même mode (sans rôle en double), triés par degré (`otherChords`), gardés dans `st.others`.
 - **Générateur** (`role`, `graph`, `genCandidates`, `generate`) : chaque accord est ramené à son rôle (degré + famille). Un passage A → B n'est permis que s'il existe dans une suite écrite du même mode : dans le style lui-même, ou, entre deux accords de la gamme seulement, dans 2 suites écrites d'autres styles. Règles en plus : 4 rôles différents (sauf tonique tenue sur 3 et 4), même fondamentale seulement côte à côte, 2 dominantes au plus, 2 accords de la gamme au moins, 2 passages propres au style, 1er accord qui ouvre déjà une suite écrite, pas de triade nue. Les suites écrites à la main restent toutes possibles. **Ajouter des suites écrites enrichit le générateur** : c'est la façon sûre de l'étendre. Après une modification des suites ou des règles, relancer un test en masse (tous les styles, avec et sans cadenas) et relire des tirages.
-- **Conduite des voix** : voicings sans fondamentale pour les accords de 4 sons et plus (la basse joue la fondamentale). On teste tous les renversements et on garde celui qui bouge le moins, registre Mi3 à Do6 (MIDI 52 à 84) (`candidates`, `moveCost`, `voiceSuite`).
+- **Conduite des voix** : voicings sans fondamentale pour les accords de 4 sons et plus (la basse joue la fondamentale). On teste tous les renversements et on garde celui qui bouge le moins, registre Mi3 à Do6 (MIDI 52 à 84) (`candidates`, `moveCost`, `voiceSuite`, `suiteVoicings`). Un accord exact garde ses notes.
 - **Rendu** : `renderSelectors`, `renderPads`, `renderEdit`, `showChord`, `renderSound`.
-- **Retour et édition** : `pushHistory` / `goBack` (pile `past`, 50 étapes), `remember` (12 dernières suites par style, que Generate évite), `selectSlot`, `swapWith`.
+- **Retour et édition** : `pushHistory` / `goBack` (pile `past`, 50 étapes), `remember` (12 dernières suites par style, que Generate évite), `selectSlot`, `swapWith`, `editAction` (keep / add / del), `MAX_CHORDS` = 12.
 - **Synthé Web Audio** : `PRESETS` (soustractif pour Juno, Cordes, Orgue ; FM pour Rhodes et Pluck), `ensureAudio` (chaîne compresseur, chorus stéréo, réverbe à convolution), `voice` / `release`.
   - Astuce mode silencieux iPhone : `navigator.audioSession.type = 'playback'` + boucle audio muette (`silentWav`). Ne pas retirer.
-- **Jeu** : événements pointer sur les pads (`padOn` / `padOff`, pointer capture).
-- **MIDI** : `buildMidi` (format 1, 3 pistes, PPQ 480), `shareMidi`.
-- **Préférences** : localStorage, clés `atelier-accords-v3` (style, mode, tonalité, notation, son, curseurs) et `atelier-accords-picker`. Ne pas renommer ces clés sans migration, sinon les réglages des utilisateurs sont perdus.
+- **Jeu** : événements pointer sur les pads (`padOn` / `padOff`, pointer capture), `keepAwake` (écran allumé).
+- **MIDI** : `buildMidi(suite)` (format du boîtier, tempo du style), `parseMidi` (lecture), `recognize` (accords, tonalité, style ; accords exacts si les notes diffèrent de celles de Vamp), `shareMidi`, `fileBase`, `boxName`, `markerName`.
+- **Bibliothèque** : `lib.items` (`{ id, name, style, mode, key, toks, created, updated }`, suppression = `{ id, deleted, updated }` gardée 180 jours), `saveLib`, `renderLib`, `loadItem`, `openSave`, `saveToLibrary` (met à jour la suite chargée si le nom n'a pas changé), `st.libId` = suite de la bibliothèque à l'écran.
+- **Boîtier** : `sendToBox`, `loadFromBox`, `importFiles` (pas de doublon : même signature sonore `itemSig`), `boxFolder`.
+- **Synchro** : Netlify Identity sans bibliothèque externe (`/.netlify/identity/settings`, `/authorize?provider=google`, `/token` pour renouveler, jetons gardés dans `vamp-auth`) ; `syncNow` lit `/api/library`, fusionne (`mergeItems` : la plus récente gagne), écrit avec `If-Match` (412 → on relit et on refusionne). La fonction vérifie le jeton auprès de Netlify Identity et range un fichier par compte dans Netlify Blobs.
+- **Préférences et données** : localStorage, clés `atelier-accords-v3` (style, mode, tonalité, notation, son, curseurs), `atelier-accords-picker`, `vamp-current` (suite en cours), `vamp-library` (bibliothèque), `vamp-auth` (connexion). Ne pas renommer ces clés sans migration, sinon les réglages et les suites des utilisateurs sont perdus.
 
 ## Choix techniques à respecter
-- Un seul `index.html`, JS vanilla. Pas de framework, pas de build, pas de dépendances (sauf Google Fonts : Geist, Geist Mono).
+- Un seul `index.html`, JS vanilla. Pas de framework, pas de build, pas de dépendances côté app (sauf Google Fonts : Geist, Geist Mono). Seule la fonction Netlify utilise `@netlify/blobs`.
 - Son 100 % Web Audio, pas d'échantillons.
-- Pas de compte ni de base de données ; on a volontairement abandonné l'enregistrement des suites. Seules les préférences vont en localStorage.
-- **À CHAQUE modification d'un fichier de l'app, incrémenter `VERSION` en haut de `sw.js`** (`vamp-v7` → `vamp-v8`…), sinon les iPhone gardent l'ancienne version en cache.
+- L'app doit marcher sans compte et sans réseau : tout est d'abord enregistré sur l'appareil, la synchro est un plus. Sur GitHub Pages (sans Netlify Identity), le compte n'apparaît pas.
+- **À CHAQUE modification d'un fichier de l'app, incrémenter `VERSION` en haut de `sw.js`** (`vamp-v14` → `vamp-v15`…), sinon les iPhone gardent l'ancienne version en cache.
 - Si on ajoute un fichier à l'app, l'ajouter aussi à `APP_FILES` dans `sw.js`.
 
 ## Design
 - Thème clair unique. Bleu cobalt `#2f4fd8`, encre `#1d1e22`, fond `#fafafb`, filets gris clair, interface aérée.
-- Le CSS est empilé en couches : les règles de la fin (« Finitions », « Version aérée ») écrasent celles du début. Vérifier la dernière règle qui s'applique avant de modifier un style.
-- **iPhone SE (375×667)** : tout doit tenir sans défiler, du haut jusqu'aux 4 pads de la suite.
+- Le CSS est empilé en couches : les règles de la fin (« Finitions », « Version aérée », puis feuilles et bibliothèque) écrasent celles du début. Vérifier la dernière règle qui s'applique avant de modifier un style.
+- **iPhone SE (375×667)** : tout doit tenir sans défiler, du haut jusqu'aux 4 pads de la suite (suite de 4 accords).
 - Aucun texte ne doit déborder ni se chevaucher, même avec les noms les plus longs en notation Do Ré Mi (ex. « Si♭maj7♯11/Do »).
 
 ## Façon de travailler avec l'utilisateur
 - Expliquer en français, simplement : l'utilisateur est musicien (théorie niveau intermédiaire), pas développeur pro.
 - Avant une modification importante, résumer en 2 ou 3 lignes ce qui va être fait.
 - Changer seulement ce qui est demandé ; ne pas casser ce qui marche.
-- Après chaque changement : vérifier que la page se charge sans erreur console et que la mise en page tient en 375×667 (navigateur headless installé dans le scratchpad, jamais dans le projet). Dire ensuite ce qu'il faut tester sur l'iPhone : le son et le menu de partage ne se testent bien que sur l'appareil.
+- Après chaque changement : vérifier que la page se charge sans erreur console et que la mise en page tient en 375×667 (navigateur headless installé dans le scratchpad, jamais dans le projet). Dire ensuite ce qu'il faut tester sur l'iPhone : le son, le menu de partage, la connexion Google et la clé USB du boîtier ne se testent bien que sur l'appareil.
 - Un commit Git à chaque étape qui fonctionne, message clair en français.

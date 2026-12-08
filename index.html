@@ -1989,6 +1989,9 @@ body { margin: 0; -webkit-text-size-adjust: 100%; }
   $('gen').onclick = () => {
     const locks = [0, 1, 2, 3].map(i => st.locks[i] && st.prog[i] ? st.prog[i] : null);
     if (locks.every(Boolean)) { toast('Chords 1 to 4 are kept: unlock one to generate'); return; }
+    // Un accord importé que Vamp ne reconnaît pas ne peut pas servir de point d'appui au générateur
+    const odd = locks.find(t => t && isRaw(t) && !parseRaw(t).tok);
+    if (odd) { toast(`Generate can't build around ${info(odd).name}: unlock it`, 3000); return; }
     const p = generate(st.style, st.mode, st.prog, locks, recentList());
     if (!p) { toast('No other progression fits the kept chords'); return; }
     releaseAll(); pushHistory(); sel = fresh = null; setProg(p); st.locks = locks.map(Boolean); st.libId = null; remember(p); renderPads(); showChord(null);
