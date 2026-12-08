@@ -221,6 +221,37 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 .picker.closed .collapse { grid-template-rows: 0fr; opacity: 0; }
 @media (prefers-reduced-motion: reduce) { .collapse, .chev { transition: none; } }
 
+/* 10 styles : deux rangées de 5 */
+.styles { grid-template-columns: repeat(5, minmax(0, 1fr)); row-gap: 2px; }
+.styles button { font-size: 0.82rem; padding: 8px 0; }
+@media (max-width: 359px) { .styles button { font-size: 0.7rem; } }
+
+/* Colonne de droite : tuiles son, puis le bouton Edit en bas, juste au-dessus des pads de la suite */
+.now-side { display: flex; flex-direction: column; justify-content: space-between; align-self: stretch; gap: 8px; }
+.edit-btn { align-self: flex-end; display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); background: var(--surface); color: var(--accent); border-radius: 999px; padding: 6px 12px; font-size: 0.8rem; font-weight: 600; cursor: pointer; box-shadow: 0 1px 2px rgba(20, 22, 40, .04); }
+.edit-btn svg { width: 14px; height: 14px; }
+.edit-btn[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
+
+.pads.suite .pad.long .ch { font-size: clamp(0.76rem, 3.5vw, 0.92rem); }
+
+/* Bouton retour dans la barre */
+#back { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 50px; padding: 0; background: var(--surface); color: var(--ink); border: 1px solid var(--line); }
+#back svg { width: 20px; height: 20px; }
+#back:disabled { color: #c3c5cc; cursor: default; }
+#back:disabled:active { transform: none; }
+@media (max-width: 359px) { .bar { gap: 6px; padding: 7px; } .bar button { padding: 13px 10px; font-size: 0.92rem; } #share { gap: 5px; } #back { width: 40px; padding: 0; } }
+
+/* Mode Edit : pad choisi entouré, accords du dessous en pointillés, cadenas sous la suite */
+.pads.suite .pad.sel { box-shadow: 0 0 0 3px var(--bg), 0 0 0 5px var(--ink); }
+.editing #pads .pad { border-style: dashed; border-color: #aab6ee; }
+.pad.locked::after { content: ""; position: absolute; top: 9px; right: 9px; width: 12px; height: 12px; background: currentColor; opacity: .85;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M7 11V8a5 5 0 0 1 10 0v3h1a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-8a1 1 0 0 1 1-1h1zm2 0h6V8a3 3 0 0 0-6 0v3z'/%3E%3C/svg%3E") center / contain no-repeat;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M7 11V8a5 5 0 0 1 10 0v3h1a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-8a1 1 0 0 1 1-1h1zm2 0h6V8a3 3 0 0 0-6 0v3z'/%3E%3C/svg%3E") center / contain no-repeat; }
+.locks { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 8px; }
+.locks button { display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-width: 0; border: 1px solid var(--line); background: var(--surface); color: var(--muted); border-radius: 8px; padding: 7px 0; font-size: 0.74rem; font-weight: 500; cursor: pointer; }
+.locks button svg { width: 13px; height: 13px; flex: none; }
+.locks button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
+
 .toast { position: fixed; left: 50%; bottom: calc(96px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); max-width: calc(100% - 32px); background: var(--ink); color: var(--bg); font-size: 0.86rem; padding: 9px 14px; border-radius: var(--radius-btn); z-index: 40; text-align: center; }
 @media (prefers-reduced-motion: reduce) { .pad { transition: none; } .pad.held { transform: none; } }
 </style>
@@ -259,15 +290,19 @@ body { margin: 0; -webkit-text-size-adjust: 100%; }
       <div class="now-name idle" id="nowName">—</div>
       <div class="notes" id="nowNotes"></div>
     </div>
-    <div class="tiles" id="sound" role="group" aria-label="Sound"></div>
+    <div class="now-side">
+      <div class="tiles" id="sound" role="group" aria-label="Sound"></div>
+      <button class="edit-btn" id="editBtn" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="editLabel">Edit</span></button>
+    </div>
   </section>
 
-  <section aria-label="Suggested progression">
+  <section aria-label="Suggested progression" id="suiteSec">
     <div class="pads suite" id="suite"></div>
+    <div class="locks" id="locks" role="group" aria-label="Keep chords when generating" hidden></div>
   </section>
 
   <section>
-    <p class="label">More chords in this style</p>
+    <p class="label" id="moreLabel">More chords in this style</p>
     <div class="pads" id="pads"></div>
   </section>
 
@@ -283,6 +318,7 @@ body { margin: 0; -webkit-text-size-adjust: 100%; }
 
   <div class="bar">
     <button id="share" type="button"><svg class="share-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Share MIDI</button>
+    <button id="back" type="button" aria-label="Previous progression" title="Previous progression" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     <button id="gen" type="button">Generate</button>
   </div>
 </div>
@@ -398,14 +434,132 @@ body { margin: 0; -webkit-text-size-adjust: 100%; }
         'ii:m7b5 V:7#9 i:m9 iv:m9',
         'bVI:maj7 bVII:69 i:m9 i:m9',
         'i:m9 iv:m9 bVII:13 bIII:maj9',
-        'iv:m9 bVII:13 bIII:maj9 bVI:maj7#11'] }}
+        'iv:m9 bVII:13 bIII:maj9 bVI:maj7#11'] }},
+    // Gospel : basse qui monte (I/III, IV, ♯iv°), I7/III vers IV, IV7 bluesy, ii/V, lamento en mineur.
+    gospel:{name:'Gospel', bpm:76,
+      maj:{ progs:[
+        'I:maj9 I:7@III IV:maj9 #iv:dim',
+        'I:maj9@III IV:maj9 #iv:dim V:9sus4',
+        'ii:m9 V:13 I:maj9 VI:7#9',
+        'IV:maj9 vii:m7b5 III:7b9 vi:m9',
+        'I:maj9 IV:9 I:maj9@V V:13',
+        'IV:maj9 V:7@IV iii:m7 vi:m9',
+        'I:maj9 III:7#9 IV:maj9 iv:m6',
+        'ii:m9 ii:m9@V I:maj9 vi:m9'] },
+      min:{ progs:[
+        'i:m9 i:m7@bVII bVI:maj7 V:7#9',
+        'i:m9 i:m7@bVII vi:m7b5 V:7b9',
+        'iv:m9 V:7#9 i:m9 bVI:maj7',
+        'iv:m9 iv:m9@bVII bIII:maj9 bVI:maj7',
+        'bVI:maj9 bVII:13 i:m9 V:7#9',
+        'i:m9 bVI:maj9 iv:m9 V:7#9',
+        'ii:m7b5 V:7#9 i:m9 IV:9'] }},
+    // Jazz : ii–V–I, turnarounds (I–VI7–ii–V, iii–VI7–ii–V), substitutions tritoniques (♭II7), backdoor (iv–♭VII7).
+    jazz:{name:'Jazz', bpm:132,
+      maj:{ progs:[
+        'ii:m9 V:13 I:maj9 VI:7b9',
+        'iii:m7 VI:7#9 ii:m9 V:7b9',
+        'I:maj9 #i:dim ii:m9 V:7b9',
+        'I:maj9 bIII:9 ii:m9 bII:9',
+        'IV:maj9 iv:m9 bVII:13 I:maj9',
+        'I:maj9 II:9 ii:m9 V:13',
+        'I:69 VI:7b9 II:9 V:13',
+        'ii:m9 bII:9 I:maj9 I:69',
+        'I:maj9 vi:m9 ii:m9 V:7b9'] },
+      min:{ progs:[
+        'ii:m7b5 V:7b9 i:m9 i:m6',
+        'i:m9 bVI:maj7 ii:m7b5 V:7b9',
+        'i:m9 iv:m9 ii:m7b5 V:7#9',
+        'i:m9 IV:9 bVII:13 bIII:maj9',
+        'i:m9 bVII:13 bVI:maj7 V:7b9',
+        'ii:m7b5 bII:9 i:m9 i:m9',
+        'i:m9 v:m7 I:7b9 iv:m9',
+        'iv:m9 V:7b9 i:m9 bVI:maj7',
+        'i:m9 vi:m7b5 ii:m7b5 V:7b9'] }},
+    // Bossa : couleurs sobres (maj7, 6/9, m6, 7♭9), diminués de passage, ♭II7, II7 vers ii.
+    bossa:{name:'Bossa', bpm:128,
+      maj:{ progs:[
+        'I:69 II:9 ii:m9 bII:9',
+        'iii:m7 bIII:dim ii:m7 V:7b9',
+        'ii:m7 V:7b9 I:maj7 I:69',
+        'I:maj7 I:7 IV:maj7 iv:m6',
+        'ii:m7 V:7b9 iii:m7 VI:7b9',
+        'vi:m7 II:9 ii:m7 V:13',
+        'I:maj7 IV:maj7 iv:m6 V:13',
+        'I:69 vi:m7 ii:m7 bII:9'] },
+      min:{ progs:[
+        'i:m7 iv:m7 ii:m7b5 V:7b9',
+        'iv:m7 bVII:13 bIII:maj7 bVI:maj7',
+        'i:m6 bVI:maj7 ii:m7b5 V:7b9',
+        'ii:m7b5 V:7b9 i:m6 bVI:maj7',
+        'i:m6 i:m7@bVII vi:m7b5 bVI:maj7',
+        'i:m6 iv:m7 bVII:9 bIII:maj7',
+        'iv:m7 V:7b9 i:m7 bVI:maj7'] }},
+    // Amapiano : boucles de piano jazzy, m9 / m11 / maj9, peu d'accords altérés.
+    amapiano:{name:'Amapiano', bpm:112,
+      maj:{ progs:[
+        'I:maj9 iii:m7 vi:m9 IV:maj9',
+        'vi:m11 ii:m9 V:13 I:maj9',
+        'IV:maj9 iii:m7 vi:m11 V:9sus4',
+        'ii:m11 V:9sus4 iii:m7 vi:m9',
+        'I:69 IV:maj7#11 iii:m7 vi:m9',
+        'IV:maj9 V:9sus4 vi:m11 vi:m11',
+        'ii:m9 iii:m7 vi:m11 IV:maj9'] },
+      min:{ progs:[
+        'i:m9 iv:m11 bVII:13 bIII:maj9',
+        'i:m11 bVI:maj9 iv:m9 v:m7',
+        'i:m9 v:m7 bVI:maj7 iv:m9',
+        'iv:m9 i:m9 v:m7 bVI:maj9',
+        'i:m11 bIII:maj9 bVII:9sus4 iv:m9',
+        'bVI:maj9 bVII:69 i:m11 i:m11',
+        'i:m11 iv:m9 i:m11 v:m7'] }},
+    // City pop : « royal road » (IV–V–iii–vi), « Just the two of us » (IVmaj7–III7–vi–I7), cycle IV–viiø–III7–vi.
+    citypop:{name:'City pop', bpm:108,
+      maj:{ progs:[
+        'IV:maj7 V:7@IV iii:m7 vi:m7',
+        'IV:maj7 III:7 vi:m7 I:9',
+        'IV:maj7 vii:m7b5 III:7b9 vi:m7',
+        'iii:m7 VI:7b9 ii:m7 V:13',
+        'ii:m7 V:13 iii:m7 vi:m7',
+        'IV:maj7 iii:m7 VI:7b9 ii:m9',
+        'vi:m7 II:9 V:13 I:maj7'] },
+      min:{ progs:[
+        'bVI:maj9 V:7b9 i:m9 bIII:9',
+        'bVI:maj7 bVII:9 v:m7 i:m9',
+        'i:m9 bVI:maj7 bVII:9 bIII:maj7',
+        'iv:m7 v:m7 bVI:maj7 bVII:13',
+        'iv:m9 V:7b9 i:m9 i:m7@bVII',
+        'bVI:maj7 iv:m7 v:m7 i:m9'] }},
+    // Lo-fi : accords de septième doux, ii–V–I, IV–iii–ii–I, I–I7–IV–iv.
+    lofi:{name:'Lo-fi', bpm:82,
+      maj:{ progs:[
+        'IV:maj7 iii:m7 ii:m9 I:maj7',
+        'ii:m9 V:9sus4 I:maj7 vi:m7',
+        'IV:maj9 III:7b9 vi:m9 I:9',
+        'I:maj7 iii:m7 IV:maj7 iv:m6',
+        'vi:m9 IV:maj7 ii:m9 V:9sus4',
+        'I:maj9 I:7 IV:maj7 iv:m7',
+        'iii:m7 vi:m9 ii:m9 V:13',
+        'IV:maj7 V:9sus4 iii:m7 vi:m9',
+        'I:add9 vi:m7 IV:maj9 V:9sus4'] },
+      min:{ progs:[
+        'i:m9 iv:m7 bVII:9sus4 bIII:maj7',
+        'i:m9 bVII:69 bVI:maj7 v:m7',
+        'bVI:maj9 bVII:9sus4 i:m9 v:m7',
+        'i:m11 iv:m9 bVI:maj7 V:7b9',
+        'iv:m9 bVII:13 bIII:maj7 bVI:maj7',
+        'i:m9 bIII:maj7 bVII:9sus4 iv:m9',
+        'ii:m7b5 V:7b9 i:m9 i:m9',
+        'bVI:maj7 iv:m9 i:m9 V:7b9',
+        'i:m9 v:m7 bVI:maj7 bVII:9sus4'] }}
   };
-  const ORDER = ['rnb','neosoul','disco','house'];
+  // Deux rangées de 5 : famille soul / jazz en haut, danse / pop en bas
+  const ORDER = ['rnb','neosoul','gospel','jazz','bossa','disco','house','amapiano','citypop','lofi'];
   const SHARP = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
   const FLAT  = ['C','Db','D','Eb','E','F','Gb','G','Ab','A','Bb','B'];
   const FR = {C:'Do',D:'Ré',E:'Mi',F:'Fa',G:'Sol',A:'La',B:'Si'};
   const ROMAN = {I:0,II:2,III:4,IV:5,V:7,VI:9,VII:11};
-  const DEFAULT_MODE = { rnb:'min', neosoul:'maj', disco:'maj', house:'min' };
+  const DEFAULT_MODE = { rnb:'min', neosoul:'maj', disco:'maj', house:'min', gospel:'maj', jazz:'maj', bossa:'maj', amapiano:'min', citypop:'maj', lofi:'maj' };
 
   // ---------- État ----------
   // Sons : oscillateurs [forme, désaccord, niveau, multiple de fréquence], enveloppe, filtre,
@@ -427,7 +581,7 @@ body { margin: 0; -webkit-text-size-adjust: 100%; }
               a:.002, sus:0, dec:.3, fMul:5, q:.5, env:1, lvl:1.05, chorus:.2, minRel:.25 }
   };
   const SOUND_ORDER = ['juno','rhodes','orgue','cordes','pluck'];
-  const st = { style:'neosoul', mode:'maj', key:2, fr:false, sound:'juno', prog:[], progIdx:0, k:{ cutoff:0.55, release:0.35, chorus:0.6 } };
+  const st = { style:'neosoul', mode:'maj', key:2, fr:false, sound:'juno', prog:[], others:[], locks:[false,false,false,false], k:{ cutoff:0.55, release:0.35, chorus:0.6 } };
   try {
     const s = JSON.parse(localStorage.getItem('atelier-accords-v3') || '{}');
     if (PRESETS[s.sound]) st.sound = s.sound;
@@ -492,6 +646,128 @@ body { margin: 0; -webkit-text-size-adjust: 100%; }
       .sort((x, y) => degOff(x.split(':')[0]) - degOff(y.split(':')[0]));
   }
 
+  // ---------- Générateur de suites ----------
+  // On ne fabrique que des enchaînements qui existent déjà dans les suites écrites à la main.
+  // Chaque accord est ramené à son rôle : degré + famille (M majeur, m mineur, D dominante, S dominante sus,
+  // h demi-diminué, o diminué). Accord sur basse : IV/V, ii/V… comptent comme une dominante sus sur la basse ;
+  // les autres (I/III, i/♭VII, V/IV…) gardent leur basse, donc leurs enchaînements bien précis.
+  // Un passage A → B est permis seulement s'il existe entre ces deux rôles dans une suite écrite du même mode
+  // (tous styles confondus, retour du 4e au 1er compris). Les accords eux-mêmes viennent du style choisi.
+  // Un passage venu d'un autre style doit relier deux accords de la gamme et exister dans 2 suites écrites au moins
+  // (une tournure confirmée). Un accord hors gamme (dominante secondaire, emprunt, diminué…) garde les passages de son style.
+  // Règles en plus : 4 rôles différents (seule exception : la tonique tenue sur les accords 3 et 4), deux accords
+  // sur la même fondamentale côte à côte seulement (IV → iv, I → I7), 2 dominantes au plus, 2 accords de la gamme
+  // au moins, 2 enchaînements propres au style au moins, et un 1er accord qui ouvre déjà une suite écrite.
+  const FAM = { maj:'M', maj7:'M', maj9:'M', '69':'M', add9:'M', 'maj7#11':'M', m:'m', m7:'m', m9:'m', m11:'m', m6:'m',
+                '7':'D', '9':'D', '13':'D', '7b9':'D', '7#9':'D', sus4:'S', '9sus4':'S', m7b5:'h', dim:'o' };
+  const TRIADS = ['maj', 'm'];
+  const parseTok = tok => { const [rn, rest] = tok.split(':'); const [q, b] = rest.split('@'); return { rn, q, b }; };
+  function role(tok) {
+    const { rn, q, b } = parseTok(tok), r = degOff(rn);
+    let f = FAM[q];
+    if (b) {
+      const bb = degOff(b), d = (bb - r + 12) % 12;
+      if ((d === 2 && f === 'M') || (d === 5 && f === 'm')) return bb + ':S';
+      return r + ':' + f + '/' + bb;
+    }
+    if (f === 'M' && r === 7 && (q === 'maj' || q === 'add9')) f = 'D'; // V sans septième : dominante quand même
+    return r + ':' + f;
+  }
+  const SCALE = { maj:[0,2,4,5,7,9,11], min:[0,2,3,5,7,8,10] };
+  function diatonic(tok, mode) {
+    const c = info(tok, 0, mode), sc = SCALE[mode].slice();
+    if (mode === 'min' && (c.root === 7 || c.root === 11)) sc.push(11); // V et vii° avec la sensible
+    return c.pcs.every(p => sc.includes(p));
+  }
+  const graphs = {};
+  function graph(mode) {
+    if (graphs[mode]) return graphs[mode];
+    const edges = {}, starts = {};
+    ORDER.forEach(s => STYLES[s][mode].progs.forEach(p => {
+      const r = p.split(' ').map(role);
+      const st0 = starts[r[0]] ||= {}; st0[s] = (st0[s] || 0) + 1;
+      r.forEach((a, i) => { const e = edges[a + '>' + r[(i + 1) % r.length]] ||= {}; e[s] = (e[s] || 0) + 1; });
+    }));
+    return (graphs[mode] = { edges, starts });
+  }
+  // Toutes les suites possibles pour ce style et ce mode ; locks[i] = accord imposé à la place i (ou null).
+  // strict = false : seules les règles d'enchaînement restent (secours quand des accords verrouillés ne laissent rien).
+  const genCache = {};
+  function genCandidates(style, mode, locks, strict = true) {
+    const free = !locks.some(Boolean), ck = style + '|' + mode + '|' + strict;
+    if (free && genCache[ck]) return genCache[ck];
+    const g = graph(mode), own = new Set();
+    STYLES[style][mode].progs.forEach(p => p.split(' ').forEach(t => own.add(t)));
+    const pal = [...own].filter(t => !TRIADS.includes(parseTok(t).q));
+    const R = {}, D = {};
+    [...own, ...locks.filter(Boolean)].forEach(t => { R[t] = role(t); D[t] = diatonic(t, mode); });
+    const edge = (a, b) => g.edges[R[a] + '>' + R[b]];
+    // Passage permis : vu dans ce style, ou vu dans 2 suites écrites au moins
+    const known = e => { if (!e) return false; if (e[style]) return true; let n = 0; for (const k in e) n += e[k]; return n >= 2; };
+    const ok = (a, b) => { const e = edge(a, b); return !!e && (e[style] > 0 || (D[a] && D[b] && known(e))); };
+    const tonic = mode === 'maj' ? '0:M' : '0:m';
+    const out = [], seq = [];
+    (function dfs(i) {
+      if (i === 4) { if (ok(seq[3], seq[0])) out.push(seq.slice()); return; }
+      for (const t of (locks[i] ? [locks[i]] : pal)) { if (i && !ok(seq[i - 1], t)) continue; seq[i] = t; dfs(i + 1); }
+    })(0);
+    const res = [];
+    for (const s of out) {
+      const r = s.map(t => R[t]);
+      let w = 1, ownEdges = 0, reps = 0, repOk = true;
+      for (let i = 0; i < 4; i++) {
+        const e = edge(s[i], s[(i + 1) % 4]), same = e[style] || 0;
+        let all = 0; for (const k in e) all += e[k];
+        if (same) ownEdges++;
+        w *= 2 * same + (all - same);
+        if (r[i] === r[(i + 1) % 4]) { reps++; if (r[i] !== tonic) repOk = false; }
+      }
+      // 4 rôles différents, ou la tonique tenue sur les accords 3 et 4
+      const distinct = new Set(r).size;
+      if (!(distinct === 4 || (distinct === 3 && reps === 1 && repOk && r[2] === tonic && r[3] === tonic))) continue;
+      // Même fondamentale deux fois : seulement côte à côte (pas sur les accords 1 et 3, ni 2 et 4)
+      const roots = r.map(x => x.split(':')[0]);
+      if (roots[0] === roots[2] || roots[1] === roots[3]) continue;
+      if (r.filter(x => /:[Do]/.test(x)).length > 2) continue;
+      if (strict) {
+        if (s.filter(t => D[t]).length < 2) continue;
+        if (ownEdges < 2) continue;
+        if (r[0] !== tonic && !known(g.starts[r[0]])) continue;
+      }
+      res.push({ toks: s, key: s.join(' '), grid: r.join(' '), w: Math.sqrt(w) });
+    }
+    // Une même grille existe souvent en plusieurs couleurs (Am7, Am9, Am11…) : on partage son poids entre elles,
+    // pour qu'une grille riche en variantes ne sorte pas plus souvent qu'une autre.
+    const variants = {}; res.forEach(x => variants[x.grid] = (variants[x.grid] || 0) + 1);
+    res.forEach(x => x.w /= variants[x.grid]);
+    // Les suites écrites à la main restent toutes possibles (y compris les vamps à 2 accords et les triades)
+    const hand = new Set(STYLES[style][mode].progs);
+    const out2 = res.filter(x => !hand.has(x.key));
+    hand.forEach(p => {
+      const s = p.split(' ');
+      if (s.some((t, i) => locks[i] && locks[i] !== t)) return;
+      out2.push({ toks: s, key: p, w: 1, hand: true });
+    });
+    if (free) genCache[ck] = out2;
+    return out2;
+  }
+  // Même boucle commencée ailleurs (Dm9 G13 Cmaj9 Am9 = Am9 Dm9 G13 Cmaj9) : même clé
+  const loopKey = s => { let best = null; for (let i = 0; i < s.length; i++) { const k = s.slice(i).concat(s.slice(0, i)).join(' '); if (best === null || k < best) best = k; } return best; };
+  const HAND_SHARE = 0.3;   // part des tirages qui ressortent une suite écrite à la main
+  // Tire une suite : jamais la suite en cours (ni la même boucle décalée), et on évite les dernières proposées.
+  function generate(style, mode, prog, locks, recent = []) {
+    const cur = loopKey(prog), avoid = new Set([cur, ...recent.map(loopKey)]);
+    const choose = c => { const p = c.filter(x => !avoid.has(loopKey(x.toks))); return p.length ? p : c.filter(x => loopKey(x.toks) !== cur); };
+    let pool = choose(genCandidates(style, mode, locks));
+    if (!pool.length && locks.some(Boolean)) pool = choose(genCandidates(style, mode, locks, false));
+    if (!pool.length) return null;
+    const hand = pool.filter(x => x.hand), made = pool.filter(x => !x.hand);
+    const from = hand.length && (!made.length || Math.random() < HAND_SHARE) ? hand : made;
+    let r = Math.random() * from.reduce((a, x) => a + x.w, 0);
+    for (const x of from) { r -= x.w; if (r <= 0) return x.toks.slice(); }
+    return from[from.length - 1].toks.slice();
+  }
+
   // ---------- Conduite des voix ----------
   // Pour chaque accord on essaie tous les renversements des notes du haut et on garde celui
   // qui bouge le moins depuis l'accord précédent, dans un registre médium (Mi3 à Do6).
@@ -539,7 +815,7 @@ body { margin: 0; -webkit-text-size-adjust: 100%; }
     const vs = voiceSuite(st.prog);
     st.prog.forEach((t, i) => { if (!voicing[t]) voicing[t] = vs[i]; });
     const ref = vs[0];
-    otherChords().forEach(t => { voicing[t] = voiceAfter(ref, info(t)); });
+    st.others.forEach(t => { if (!voicing[t]) voicing[t] = voiceAfter(ref, info(t)); });
   }
 
   // ---------- Rendu ----------
@@ -559,17 +835,20 @@ body { margin: 0; -webkit-text-size-adjust: 100%; }
     if (sel) { const box = $('keys'); box.scrollLeft = sel.offsetLeft - box.clientWidth / 2 + sel.clientWidth / 2; }
   }
   // Nom découpé en fondamentale + couleur : le retour à la ligne ne coupe jamais au milieu d'un mot
-  function padHTML(t, pos) {
+  function padHTML(t, pos, idx) {
     const c = info(t);
-    return `<button class="pad" type="button" data-tok="${t}" aria-label="Play ${esc(c.name)}">
+    // Nom très long sur un pad de la suite (« Sol♭maj9/La♭ ») : un peu plus petit, pour rester sur 2 lignes
+    const long = pos && c.name.length >= 9 ? ' long' : '';
+    return `<button class="pad${long}" type="button" data-tok="${t}" ${pos ? 'data-i' : 'data-oi'}="${idx}" aria-label="Play ${esc(c.name)}">
       ${pos ? `<span class="num">${pos}</span>` : ''}
       <span class="ch"><b>${esc(c.rootName)}</b>${c.qBase ? `<i>${esc(c.qBase)}</i>` : ''}${c.qSlash ? `<i>${esc(c.qSlash)}</i>` : ''}</span>
       <span class="rn">${esc(c.roman)}</span></button>`;
   }
   function renderPads() {
     computeVoicings();
-    $('suite').innerHTML = st.prog.map((t, i) => padHTML(t, i + 1)).join('');
-    $('pads').innerHTML = otherChords().map(t => padHTML(t, 0)).join('');
+    $('suite').innerHTML = st.prog.map((t, i) => padHTML(t, i + 1, i)).join('');
+    $('pads').innerHTML = st.others.map((t, j) => padHTML(t, 0, j)).join('');
+    renderEdit();
   }
   // Au repos : la tonalité et les notes de sa gamme ; en jeu : l'accord et ses notes
   const SCALES = { maj:[0,2,4,5,7,9,11], min:[0,2,3,5,7,8,10] };
@@ -593,11 +872,55 @@ body { margin: 0; -webkit-text-size-adjust: 100%; }
     renderSelectors(); renderPads(); renderSound(); showChord(null);
     $('nota').querySelectorAll('[data-fr]').forEach(b => b.setAttribute('aria-pressed', (b.dataset.fr === '1') === st.fr));
   }
-  function newProg(first) {
-    const p = bank().progs;
-    let i = first ? 0 : Math.floor(Math.random() * p.length);
-    if (!first && p.length > 1) while (i === st.progIdx) i = Math.floor(Math.random() * p.length);
-    st.progIdx = i; st.prog = p[i].split(' ');
+  // Nouvelle suite : les « autres accords » sont recalculés (pendant l'édition, ils restent en place)
+  function setProg(p) { st.prog = p.slice(); st.others = otherChords(); }
+  const firstProg = () => { setProg(bank().progs[0].split(' ')); st.locks = [false, false, false, false]; };
+
+  // ---------- Retour arrière : historique des suites, en mémoire seulement ----------
+  const past = [];
+  function pushHistory() {
+    past.push({ style: st.style, mode: st.mode, prog: st.prog.slice(), others: st.others.slice(), locks: st.locks.slice() });
+    if (past.length > 50) past.shift();
+    $('back').disabled = false;
+  }
+  function goBack() {
+    const h = past.pop(); if (!h) return;
+    releaseAll();
+    const changed = h.style !== st.style || h.mode !== st.mode;
+    Object.assign(st, { style: h.style, mode: h.mode, prog: h.prog, others: h.others, locks: h.locks });
+    if (changed) { sel = null; savePrefs(); renderSelectors(); }
+    renderPads(); showChord(null);
+    $('back').disabled = !past.length;
+  }
+  // Dernières suites proposées, par style et mode, pour ne pas les ressortir tout de suite
+  const recentMap = {};
+  const recentList = () => (recentMap[st.style + '|' + st.mode] ||= []);
+  function remember(p) { const r = recentList(); r.push(p.slice()); if (r.length > 12) r.shift(); }
+
+  // ---------- Mode Edit : échanger un accord de la suite, verrouiller des accords ----------
+  let editing = false, sel = null;
+  const LOCK_ICO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3h1a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-8a1 1 0 0 1 1-1h1zm2 0h6V8a3 3 0 0 0-6 0v3z" fill="currentColor"/></svg>';
+  function renderEdit() {
+    document.querySelector('.app').classList.toggle('editing', editing);
+    $('editBtn').setAttribute('aria-pressed', String(editing));
+    $('editLabel').textContent = editing ? 'Done' : 'Edit';
+    $('suite').querySelectorAll('.pad').forEach((p, i) => { p.classList.toggle('sel', editing && sel === i); p.classList.toggle('locked', st.locks[i]); });
+    const L = $('locks'); L.hidden = !editing;
+    if (editing) L.innerHTML = st.locks.map((on, i) => `<button type="button" data-lock="${i}" aria-pressed="${on}" aria-label="Keep chord ${i + 1} when generating">${LOCK_ICO}${on ? 'Kept' : 'Keep'}</button>`).join('');
+    $('moreLabel').textContent = !editing ? 'More chords in this style'
+      : sel === null ? 'Tap a chord of the progression, then one below to swap'
+      : `Tap a chord below to put it in place of ${sel + 1}`;
+  }
+  function selectSlot(i) { sel = i; renderEdit(); }
+  // Échange : l'accord touché prend la place choisie dans la suite, l'ancien prend sa place en dessous
+  function swapWith(pad) {
+    if (!editing || pad.dataset.oi == null) return;
+    if (sel === null) { toast('First tap 1, 2, 3 or 4'); return; }
+    const j = +pad.dataset.oi, tok = st.others[j];
+    if (tok === st.prog[sel]) return;
+    releaseAll(); pushHistory();
+    st.others[j] = st.prog[sel]; st.prog[sel] = tok;
+    renderPads();
   }
 
   // ---------- Son : 3 curseurs ----------
@@ -788,20 +1111,22 @@ body { margin: 0; -webkit-text-size-adjust: 100%; }
     if (ctx) h.voices.forEach(release);
   }
   const padOf = e => e.target.closest('.pad');
-  const up = e => { const pad = padOf(e); if (pad && pad.dataset.pid == e.pointerId) padOff(pad); };
+  // Au relâcher (vrai « pointerup », pas un défilement) : en mode Edit, un accord du dessous va dans la suite
+  const up = e => { const pad = padOf(e); if (pad && pad.dataset.pid == e.pointerId && held.has(pad)) { padOff(pad); if (e.type === 'pointerup') swapWith(pad); } };
   ['suite', 'pads'].forEach(id => {
     const box = $(id);
     box.addEventListener('pointerdown', e => {
       const pad = padOf(e); if (!pad) return;
       try { pad.setPointerCapture(e.pointerId); } catch (_) {}
       pad.dataset.pid = e.pointerId; padOn(pad);
+      if (editing && pad.dataset.i != null) selectSlot(+pad.dataset.i);
     });
     box.addEventListener('pointerup', up);
     box.addEventListener('pointercancel', up);
     box.addEventListener('lostpointercapture', up);
     box.addEventListener('contextmenu', e => { if (padOf(e)) e.preventDefault(); });
-    box.addEventListener('keydown', e => { const pad = padOf(e); if (pad && (e.key === ' ' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); padOn(pad); } });
-    box.addEventListener('keyup', e => { const pad = padOf(e); if (pad && (e.key === ' ' || e.key === 'Enter')) padOff(pad); });
+    box.addEventListener('keydown', e => { const pad = padOf(e); if (pad && (e.key === ' ' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); padOn(pad); if (editing && pad.dataset.i != null) selectSlot(+pad.dataset.i); } });
+    box.addEventListener('keyup', e => { const pad = padOf(e); if (pad && (e.key === ' ' || e.key === 'Enter') && held.has(pad)) { padOff(pad); swapWith(pad); } });
   });
   const releaseAll = () => [...held.keys()].forEach(padOff);
   document.addEventListener('visibilitychange', () => { if (document.hidden) releaseAll(); });
@@ -860,7 +1185,7 @@ body { margin: 0; -webkit-text-size-adjust: 100%; }
   // ---------- Événements ----------
   $('styles').addEventListener('click', e => {
     const b = e.target.closest('[data-s]'); if (!b || b.dataset.s === st.style) return;
-    releaseAll(); st.style = b.dataset.s; st.mode = DEFAULT_MODE[st.style]; newProg(true); savePrefs(); renderSelectors(); renderPads(); showChord(null);
+    releaseAll(); pushHistory(); sel = null; st.style = b.dataset.s; st.mode = DEFAULT_MODE[st.style]; firstProg(); savePrefs(); renderSelectors(); renderPads(); showChord(null);
   });
   $('keys').addEventListener('click', e => {
     const b = e.target.closest('[data-k]'); if (!b) return;
@@ -868,13 +1193,30 @@ body { margin: 0; -webkit-text-size-adjust: 100%; }
   });
   $('modes').addEventListener('click', e => {
     const b = e.target.closest('[data-mode]'); if (!b || b.dataset.mode === st.mode) return;
-    releaseAll(); st.mode = b.dataset.mode; newProg(true); savePrefs(); renderSelectors(); renderPads(); showChord(null);
+    releaseAll(); pushHistory(); sel = null; st.mode = b.dataset.mode; firstProg(); savePrefs(); renderSelectors(); renderPads(); showChord(null);
   });
   $('sound').addEventListener('change', e => {
     if (e.target.id !== 'snd') return;
     releaseAll(); st.sound = e.target.value; savePrefs(); applyKnobs();
   });
-  $('gen').onclick = () => { releaseAll(); newProg(false); renderPads(); showChord(null); };
+  // Generate : nouvelle suite du style, en gardant les accords verrouillés à leur place
+  $('gen').onclick = () => {
+    const locks = st.locks.map((on, i) => on ? st.prog[i] : null);
+    if (locks.every(Boolean)) { toast('All 4 chords are kept: unlock one to generate'); return; }
+    const p = generate(st.style, st.mode, st.prog, locks, recentList());
+    if (!p) { toast('No other progression fits the kept chords'); return; }
+    releaseAll(); pushHistory(); setProg(p); remember(p); renderPads(); showChord(null);
+  };
+  $('back').onclick = goBack;
+  $('editBtn').onclick = () => {
+    editing = !editing; sel = null; renderEdit();
+    // On amène le bouton, la suite et les accords du dessous à l'écran
+    if (editing) { const y = $('editBtn').getBoundingClientRect().top + window.scrollY - 10; if (y > window.scrollY) window.scrollTo({ top: y, behavior: 'smooth' }); }
+  };
+  $('locks').addEventListener('click', e => {
+    const b = e.target.closest('[data-lock]'); if (!b) return;
+    const i = +b.dataset.lock; st.locks[i] = !st.locks[i]; renderEdit();
+  });
   $('share').onclick = shareMidi;
   $('nota').addEventListener('click', e => {
     const b = e.target.closest('[data-fr]'); if (!b) return;
@@ -896,7 +1238,7 @@ body { margin: 0; -webkit-text-size-adjust: 100%; }
   });
   applyPicker();
 
-  newProg(true); renderAll();
+  firstProg(); renderAll();
   if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
 })();
 </script>
