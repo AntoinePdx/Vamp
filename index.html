@@ -18,8 +18,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap">
 <style>
-/* Layout : écran de jeu d'abord — accord joué + son en cours, suite de 4 touches, panneau son (choix + réglages côte à côte),
-   puis style et tonalité, autres accords, mémoires. Trois habillages au choix via data-design sur la racine. */
+/* Écran : style et tonalité (repliables), accord joué + tuiles son, suite (pads bleus), autres accords du style.
+   Les règles sont empilées : celles de la fin (« Finitions », « Version aérée ») écrasent celles du début. */
 :root {
   --bg: #fbfbfa;
   --surface: #ffffff;
@@ -58,7 +58,6 @@ button { font-family: inherit; color: inherit; touch-action: manipulation; }
 button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .app { max-width: 640px; margin: 0 auto; padding-block: 10px 32px; display: flex; flex-direction: column; gap: 18px; }
 .label { margin: 0 0 8px; font-size: 0.78rem; font-weight: 500; color: var(--muted); }
-.gap-top { margin-top: 10px; }
 
 
 /* Accord joué à gauche, 4 commandes du son à droite */
@@ -80,8 +79,6 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 /* Accord joué : tailles */
 .now-name { font-size: clamp(2.1rem, 11vw, 3.5rem); font-weight: var(--display-weight); line-height: 0.95; letter-spacing: var(--display-track); overflow-wrap: anywhere; min-width: 0; }
 .now-name.idle { color: var(--muted); font-size: clamp(1.3rem, 6.4vw, 2rem); letter-spacing: -0.02em; }
-.sound-tag { flex: none; margin-top: 4px; font-family: var(--mono); font-size: 0.78rem; padding: 5px 10px; border-radius: 999px; border: var(--bw) solid var(--line); background: var(--surface); color: var(--ink); white-space: nowrap; }
-.sound-tag::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); margin-right: 7px; vertical-align: 1px; }
 .notes.idle .note { color: var(--muted); }
 .notes { display: flex; flex-wrap: wrap; gap: 5px; min-height: 26px; }
 .note { font-family: var(--mono); font-size: 0.78rem; padding: 3px 7px; border-radius: 999px; background: var(--surface); border: var(--bw) solid var(--line); }
@@ -101,18 +98,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 .seg.modes { flex-direction: column; }
 .seg.modes button { flex: 1 1 0; padding: 4px 12px; }
 .controls { display: flex; flex-direction: column; gap: 8px; }
-@media (max-width: 359px) { .styles button, .sounds button { font-size: 0.8rem; } .note { padding: 3px 7px; font-size: 0.76rem; } }
-
-/* Panneau son : choix du son et ses réglages ensemble */
-.soundpanel { background: var(--surface); border: var(--bw) solid var(--line); border-radius: var(--radius); padding: 6px 6px 12px; display: flex; flex-direction: column; gap: 10px; }
-.soundpanel .seg { border: 0; padding: 0; background: transparent; }
-.sounds { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-.sounds button { font-size: 0.86rem; }
-.sound { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; padding: 0 6px; }
-.sl { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-.sl-top { display: flex; justify-content: space-between; gap: 6px; font-size: 0.74rem; color: var(--muted); }
-.sl-top output { font-family: var(--mono); font-variant-numeric: tabular-nums; color: var(--ink); }
-.sl input { width: 100%; min-width: 0; margin: 0; accent-color: var(--accent); }
+@media (max-width: 359px) { .styles button { font-size: 0.8rem; } .note { padding: 3px 7px; font-size: 0.76rem; } }
 
 /* Touches */
 .pads { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
@@ -146,8 +132,6 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 #gen { flex: 1; background: var(--accent); color: #fff; }
 #share { flex: none; display: inline-flex; align-items: center; gap: 7px; background: var(--bg); color: var(--ink); border: var(--bw) solid var(--line); }
 .share-ico { width: 18px; height: 18px; }
-.link { border: 0; background: none; padding: 6px 0; font-size: 0.88rem; font-weight: 500; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
-.link:disabled { opacity: .4; cursor: default; }
 .prow { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .prow .label { margin: 0; }
 .prow .seg button { padding: 6px 12px; flex: 0 0 auto; }
@@ -155,11 +139,9 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 
 /* Finitions */
 .label { color: var(--ink); font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; font-size: 0.68rem; }
-.note, .sound-tag { border-radius: 4px; }
+.note { border-radius: 4px; }
 .note { border-color: var(--rule); }
 .note.root { background: var(--accent); color: #fff; border-color: var(--accent); }
-.sound-tag { background: var(--ink); color: #fff; border-color: var(--ink); font-weight: 500; }
-.sound-tag::before { background: #fff; }
 .pad { border-color: var(--rule); }
 .pad .ch b { font-weight: 700; }
 .seg.grid { gap: 0; padding: 0; overflow: hidden; }
@@ -170,10 +152,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 .seg.modes { padding: 0; gap: 0; overflow: hidden; }
 .seg.modes button { border-radius: 0; }
 .seg.modes button + button { border-top: 1px solid var(--rule); }
-.soundpanel .seg.grid { border-radius: var(--radius-btn); }
-.soundpanel .seg.grid button { border-left-width: 0; border-radius: var(--radius-btn); }
 .bar { box-shadow: 0 6px 20px rgba(20, 22, 40, .12); }
-.slot-del.confirm { color: #c8102e; }
 /* Version aérée : filets clairs, pastilles espacées, titres discrets, plus d'espace */
 :root { --line: #e3e5ea; --rule: #eceef2; --bw: 1px; --display-weight: 650; --bg: #fafafb; }
 .app { gap: 22px; padding-block: 14px 32px; }
@@ -201,7 +180,6 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 .bar { border-color: var(--line); border-radius: 16px; box-shadow: 0 10px 30px rgba(20, 22, 40, .10); }
 .bar button { border-radius: 10px; }
 #share { border-color: var(--line); background: var(--surface); }
-.slot, .empty { border-top-color: var(--line); }
 
 .notes.idle .note.root { color: #fff; }
 
@@ -252,6 +230,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 .locks button svg { width: 13px; height: 13px; flex: none; }
 .locks button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
 
+.update { position: fixed; left: 50%; top: calc(10px + env(safe-area-inset-top, 0px)); transform: translateX(-50%); z-index: 45; max-width: calc(100% - 32px); border: 0; border-radius: 999px; padding: 10px 16px; background: var(--accent); color: #fff; font-size: 0.86rem; white-space: nowrap; box-shadow: 0 8px 24px rgba(47, 79, 216, .3); cursor: pointer; }
 .toast { position: fixed; left: 50%; bottom: calc(96px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); max-width: calc(100% - 32px); background: var(--ink); color: var(--bg); font-size: 0.86rem; padding: 9px 14px; border-radius: var(--radius-btn); z-index: 40; text-align: center; }
 @media (prefers-reduced-motion: reduce) { .pad { transition: none; } .pad.held { transform: none; } }
 </style>
@@ -324,6 +303,7 @@ body { margin: 0; -webkit-text-size-adjust: 100%; }
 </div>
 
 <div class="toast" id="toast" hidden></div>
+<button class="update" id="update" type="button" hidden>New version ready · <b>Tap to reload</b></button>
 
 <script>
 (() => {
@@ -630,20 +610,37 @@ body { margin: 0; -webkit-text-size-adjust: 100%; }
       bass: 36 + bassPc
     };
   }
+  // Jeton valide (suite gardée en mémoire, bibliothèque, fichier importé) : on refuse tout ce qu'info() ne sait pas lire
+  function validTok(t) {
+    if (typeof t !== 'string') return false;
+    try {
+      const { rn, q, b } = parseTok(t), ok = r => /^[b#]?(I|II|III|IV|V|VI|VII)$/i.test(r);
+      return !!Q[q] && ok(rn) && (b === undefined || ok(b)) && !!info(t);
+    } catch (e) { return false; }
+  }
   const keyLabel = (key = st.key, mode = st.mode) => noteName(key, keyFlat(key, mode)) + (mode === 'min' ? ' minor' : ' major');
   const bank = () => STYLES[st.style][st.mode];
 
-  // Les « autres accords » : les plus fréquents des suites du style, rangés par degré
+  // Les « autres accords » : les plus fréquents des suites du style, rangés par degré.
+  // S'il en manque pour arriver à 12, on complète avec les accords les plus courants des autres styles
+  // du même mode (emprunts, dominantes secondaires), sans reprendre un rôle déjà présent.
+  const countToks = progs => { const cnt = {}; progs.forEach(p => p.split(' ').forEach(t => cnt[t] = (cnt[t] || 0) + 1)); return Object.keys(cnt).sort((x, y) => cnt[y] - cnt[x]); };
+  const extraPools = {};
   function otherChords() {
     const b = bank();
-    if (!b.set) {
-      const cnt = {};
-      b.progs.forEach(p => p.split(' ').forEach(t => cnt[t] = (cnt[t] || 0) + 1));
-      b.set = Object.keys(cnt).sort((x, y) => cnt[y] - cnt[x]);
-    }
+    if (!b.set) b.set = countToks(b.progs);
     const inProg = new Set(st.prog);
-    return b.set.filter(t => !inProg.has(t)).slice(0, 12)
-      .sort((x, y) => degOff(x.split(':')[0]) - degOff(y.split(':')[0]));
+    const list = b.set.filter(t => !inProg.has(t)).slice(0, 12);
+    if (list.length < 12) {
+      const pool = extraPools[st.mode] ||= countToks(ORDER.flatMap(k => STYLES[k][st.mode].progs)).filter(t => !TRIADS.includes(parseTok(t).q));
+      const roles = new Set(list.concat(st.prog).map(role));
+      for (const t of pool) {
+        if (list.length >= 12) break;
+        if (inProg.has(t) || list.includes(t) || roles.has(role(t))) continue;
+        list.push(t); roles.add(role(t));
+      }
+    }
+    return list.sort((x, y) => degOff(x.split(':')[0]) - degOff(y.split(':')[0]));
   }
 
   // ---------- Générateur de suites ----------
@@ -848,7 +845,7 @@ body { margin: 0; -webkit-text-size-adjust: 100%; }
     computeVoicings();
     $('suite').innerHTML = st.prog.map((t, i) => padHTML(t, i + 1, i)).join('');
     $('pads').innerHTML = st.others.map((t, j) => padHTML(t, 0, j)).join('');
-    renderEdit();
+    renderEdit(); saveCurrent();
   }
   // Au repos : la tonalité et les notes de sa gamme ; en jeu : l'accord et ses notes
   const SCALES = { maj:[0,2,4,5,7,9,11], min:[0,2,3,5,7,8,10] };
@@ -875,6 +872,18 @@ body { margin: 0; -webkit-text-size-adjust: 100%; }
   // Nouvelle suite : les « autres accords » sont recalculés (pendant l'édition, ils restent en place)
   function setProg(p) { st.prog = p.slice(); st.others = otherChords(); }
   const firstProg = () => { setProg(bank().progs[0].split(' ')); st.locks = [false, false, false, false]; };
+
+  // ---------- Suite en cours, gardée d'une ouverture à l'autre (et après une mise à jour) ----------
+  const CUR_KEY = 'vamp-current';
+  function saveCurrent() { try { localStorage.setItem(CUR_KEY, JSON.stringify({ style: st.style, mode: st.mode, key: st.key, prog: st.prog, locks: st.locks })); } catch (e) {} }
+  function restoreCurrent() {
+    try {
+      const c = JSON.parse(localStorage.getItem(CUR_KEY) || 'null');
+      if (!c || c.style !== st.style || c.mode !== st.mode || !Array.isArray(c.prog) || c.prog.length !== 4 || !c.prog.every(validTok)) return false;
+      setProg(c.prog); st.locks = c.prog.map((_, i) => !!(Array.isArray(c.locks) && c.locks[i]));
+      return true;
+    } catch (e) { return false; }
+  }
 
   // ---------- Retour arrière : historique des suites, en mémoire seulement ----------
   const past = [];
@@ -1090,10 +1099,22 @@ body { margin: 0; -webkit-text-size-adjust: 100%; }
     setTimeout(() => { voicesAlive.delete(v); try { v.g.disconnect(); } catch (e) {} }, (rel + 0.2) * 1000);
   }
 
+  // ---------- Écran allumé pendant qu'on joue (il peut s'éteindre 10 min après le dernier accord) ----------
+  let wake = null, wakeAsk = false, wakeT;
+  async function keepAwake() {
+    clearTimeout(wakeT);
+    wakeT = setTimeout(() => { if (wake) wake.release().catch(() => {}); wake = null; }, 10 * 60 * 1000);
+    if (wake || wakeAsk || !navigator.wakeLock || document.hidden) return;
+    wakeAsk = true;
+    try { wake = await navigator.wakeLock.request('screen'); wake.addEventListener('release', () => { wake = null; }); } catch (e) {}
+    wakeAsk = false;
+  }
+
   // ---------- Jeu : tenir une touche ----------
   const held = new Map();
   function padOn(pad) {
     if (held.has(pad)) return;
+    keepAwake();
     const c = info(pad.dataset.tok);
     pad.classList.add('held'); showChord(c);
     const h = { voices: [] }; held.set(pad, h);
@@ -1131,8 +1152,7 @@ body { margin: 0; -webkit-text-size-adjust: 100%; }
   const releaseAll = () => [...held.keys()].forEach(padOff);
   document.addEventListener('visibilitychange', () => { if (document.hidden) releaseAll(); });
 
-  // ---------- MIDI : la suite en accords plaqués, une mesure par accord, tempo fixe ----------
-  const MIDI_BPM = 110;
+  // ---------- MIDI : la suite en accords plaqués, une mesure par accord, au tempo du style ----------
   function vlq(n) { const out = [n & 0x7f]; while ((n >>= 7)) out.unshift((n & 0x7f) | 0x80); return out; }
   function track(events) {
     events.sort((a, b) => a.tick - b.tick || a.order - b.order);
@@ -1144,7 +1164,7 @@ body { margin: 0; -webkit-text-size-adjust: 100%; }
   }
   const asciiBytes = s => Array.from(s).map(ch => ch.charCodeAt(0) & 0x7f);
   function buildMidi() {
-    const PPQ = 480, us = Math.round(60000000 / MIDI_BPM);
+    const PPQ = 480, us = Math.round(60000000 / STYLES[st.style].bpm);
     const t0 = [{ tick: 0, order: 0, data: [0xff, 0x51, 3, (us>>16)&255, (us>>8)&255, us&255] }, { tick: 0, order: 0, data: [0xff, 0x58, 4, 4, 2, 24, 8] }];
     const n1 = asciiBytes('Accords'), n2 = asciiBytes('Basse');
     const ce = [{ tick: 0, order: 0, data: [0xff, 0x03, n1.length, ...n1] }], be = [{ tick: 0, order: 0, data: [0xff, 0x03, n2.length, ...n2] }];
@@ -1158,7 +1178,7 @@ body { margin: 0; -webkit-text-size-adjust: 100%; }
     const head = [0x4d,0x54,0x68,0x64, 0,0,0,6, 0,1, 0,3, (PPQ>>8)&255, PPQ&255];
     return new Uint8Array([...head, ...track(t0), ...track(ce), ...track(be)]);
   }
-  const fileBase = () => `${STYLES[st.style].name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace('&','n')}_${FLAT[st.key]}${st.mode === 'min' ? 'm' : ''}_${MIDI_BPM}bpm_${st.prog.map(t => info(t).ascii).join('-')}`.replace(/[^A-Za-z0-9_\-]/g, '');
+  const fileBase = () => `${STYLES[st.style].name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace('&','n')}_${(keyFlat() ? FLAT : SHARP)[st.key].replace('#', 's')}${st.mode === 'min' ? 'm' : ''}_${STYLES[st.style].bpm}bpm_${st.prog.map(t => info(t).ascii).join('-')}`.replace(/[^A-Za-z0-9_\-]/g, '');
 
   // ---------- Partage du fichier MIDI ----------
   // 1) menu de partage du téléphone (AirDrop, Messages, Fichiers…), 2) sinon : téléchargement du fichier .mid
@@ -1238,8 +1258,18 @@ body { margin: 0; -webkit-text-size-adjust: 100%; }
   });
   applyPicker();
 
-  firstProg(); renderAll();
-  if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
+  if (!restoreCurrent()) firstProg();
+  renderAll();
+  // Mise à jour : le nouveau service worker prend la main, on propose de recharger tout de suite
+  // (la suite en cours est gardée, rien n'est perdu). Au retour dans l'app, on vérifie s'il y a du nouveau.
+  if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+    const hadSW = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.register('sw.js').then(reg => {
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update().catch(() => {}); });
+    }).catch(() => {});
+    navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadSW) $('update').hidden = false; });
+  }
+  $('update').onclick = () => location.reload();
 })();
 </script>
 </body>
