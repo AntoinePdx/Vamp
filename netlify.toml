@@ -1,0 +1,8 @@
+# Netlify : l'app est le site statique à la racine du dépôt (comme sur GitHub Pages),
+# plus une fonction qui garde la bibliothèque de chaque compte (netlify/functions/library.mjs).
+[build]
+  publish = "."
+
+[functions]
+  directory = "netlify/functions"
+  node_bundler = "esbuild"

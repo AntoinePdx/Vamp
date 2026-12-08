@@ -1,0 +1,8 @@
+{
+  "name": "vamp",
+  "private": true,
+  "description": "Vamp, web app de suites d'accords. Ce fichier sert seulement à Netlify, pour la fonction de synchro de la bibliothèque.",
+  "dependencies": {
+    "@netlify/blobs": "^11.1.12"
+  }
+}

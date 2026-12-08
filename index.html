@@ -1859,8 +1859,111 @@ body { margin: 0; -webkit-text-size-adjust: 100%; }
     if (fs.length) { e.preventDefault(); importFiles(fs); }
   });
 
-  // ---------- Synchro (branchée plus bas) ----------
-  let syncSoon = () => {}, syncNow = () => {}, renderAccount = () => { $('account').innerHTML = '<span class="acc-dot"></span><span class="acc-txt">Saved on this device.</span>'; };
+  // ---------- Synchro : la bibliothèque sur le compte (Netlify Identity, connexion Google) ----------
+  // Seulement quand l'app est servie par Netlify avec Identity activé ; ailleurs (GitHub Pages) : « Saved on this device ».
+  // Connexion : la page Google de Netlify Identity revient sur l'app avec les jetons dans l'adresse (#access_token=…) ;
+  // on les garde (localStorage, clé vamp-auth) et on renouvelle le jeton d'accès (1 h) avec le jeton de rafraîchissement.
+  // Fusion : suite par suite (même id), la plus récente gagne ; une suppression compte comme une modification.
+  // L'app marche toujours sans réseau : tout est d'abord enregistré sur l'appareil, la synchro suit dès que possible.
+  const AUTH_KEY = 'vamp-auth', ID = '/.netlify/identity', API = '/api/library';
+  const sync = { on: false, google: false, busy: false, again: false, err: '', last: 0 };
+  const loadAuth = () => { try { const a = JSON.parse(localStorage.getItem(AUTH_KEY) || 'null'); return a && a.access && a.refresh ? a : null; } catch (e) { return null; } };
+  const saveAuth = a => { try { if (a) localStorage.setItem(AUTH_KEY, JSON.stringify(a)); else localStorage.removeItem(AUTH_KEY); } catch (e) {} };
+  const jwtInfo = t => { try { return JSON.parse(decodeURIComponent(escape(atob(t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))))); } catch (e) { return {}; } };
+  // Retour de la page de connexion : #access_token=…&refresh_token=…&expires_in=… (ou #error=…)
+  function authFromHash() {
+    const h = new URLSearchParams(location.hash.slice(1));
+    if (!h.has('access_token') && !h.has('error')) return null;
+    history.replaceState(null, '', location.pathname + location.search);
+    if (!h.get('access_token')) return { error: h.get('error_description') || h.get('error') };
+    const access = h.get('access_token');
+    saveAuth({ access, refresh: h.get('refresh_token') || '', exp: Date.now() + (+h.get('expires_in') || 3600) * 1000, email: jwtInfo(access).email || '' });
+    return { ok: true };
+  }
+  async function accessToken() {
+    const a = loadAuth(); if (!a) throw new Error('signed-out');
+    if (Date.now() < a.exp - 60000) return a.access;
+    const r = await fetch(ID + '/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'grant_type=refresh_token&refresh_token=' + encodeURIComponent(a.refresh) });
+    if (!r.ok) { if (r.status >= 400 && r.status < 500) { saveAuth(null); throw new Error('signed-out'); } throw new Error('server'); }
+    const j = await r.json();
+    saveAuth({ access: j.access_token, refresh: j.refresh_token || a.refresh, exp: Date.now() + (+j.expires_in || 3600) * 1000, email: jwtInfo(j.access_token).email || a.email });
+    return j.access_token;
+  }
+  function mergeItems(local, remote) {
+    const m = new Map();
+    remote.concat(local).forEach(x => { if (!validItem(x)) return; const o = m.get(x.id); if (!o || x.updated > o.updated) m.set(x.id, x); });
+    return [...m.values()];
+  }
+  const sameItems = (a, b) => { if (a.length !== b.length) return false; const m = new Map(a.map(x => [x.id, x.updated])); return b.every(x => m.get(x.id) === x.updated); };
+  function afterSync() {
+    if (st.libId && !findItem(st.libId)) { st.libId = null; saveCurrent(); }
+    if (sheetOpen('libSheet') && !$('libList').querySelector('input')) renderLib();
+  }
+  async function syncNow() {
+    if (!sync.on || !loadAuth()) return;
+    if (sync.busy) { sync.again = true; return; }
+    sync.busy = true; sync.err = ''; renderAccount();
+    try {
+      for (let tries = 0; tries < 4; tries++) {
+        const tk = await accessToken(), hd = { Authorization: 'Bearer ' + tk };
+        const r = await fetch(API, { headers: hd, cache: 'no-store' });
+        if (r.status === 401) { saveAuth(null); throw new Error('signed-out'); }
+        if (!r.ok) throw new Error('server');
+        const remote = await r.json(), ritems = Array.isArray(remote.items) ? remote.items : [];
+        const merged = mergeItems(lib.items, ritems);
+        if (!sameItems(merged, lib.items)) { lib.items = merged; saveLib(false); afterSync(); }
+        if (sameItems(merged, ritems)) break;
+        const w = await fetch(API, { method: 'PUT', headers: Object.assign({ 'Content-Type': 'application/json', 'If-Match': remote.etag || '' }, hd), body: JSON.stringify({ items: merged }) });
+        if (w.status === 412) continue;   // un autre appareil vient d'écrire : on relit et on refusionne
+        if (w.status === 401) { saveAuth(null); throw new Error('signed-out'); }
+        if (!w.ok) throw new Error(w.status === 413 ? 'big' : 'server');
+        break;
+      }
+      sync.last = Date.now();
+    } catch (e) {
+      sync.err = e.message === 'signed-out' ? 'You were signed out: sign in again to sync.'
+        : e.message === 'big' ? 'Library too big to sync.'
+        : navigator.onLine === false ? 'Offline: will sync later.' : 'Not synced: will try again.';
+    }
+    sync.busy = false; renderAccount();
+    if (sync.again) { sync.again = false; syncNow(); }
+  }
+  let syncT;
+  function syncSoon() { if (!sync.on || !loadAuth()) return; clearTimeout(syncT); syncT = setTimeout(syncNow, 1200); }
+  const G_ICO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.4h6.5a5.6 5.6 0 0 1-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.7z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.1 0-5.8-2.1-6.7-5H1.3v3.1A12 12 0 0 0 12 24z"/><path fill="#FBBC05" d="M5.3 14.3a7.2 7.2 0 0 1 0-4.6V6.6h-4a12 12 0 0 0 0 10.8z"/><path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4A12 12 0 0 0 1.3 6.6l4 3.1c.9-2.9 3.6-4.9 6.7-4.9z"/></svg>';
+  function renderAccount() {
+    const el = $('account'), a = loadAuth();
+    if (!sync.on || !sync.google) { el.innerHTML = '<span class="acc-dot"></span><span class="acc-txt">Saved on this device.</span>'; return; }
+    if (!a) {
+      el.innerHTML = `<span class="acc-txt">${sync.err ? `<b>${esc(sync.err)}</b><br>` : ''}Sign in to find your library on your phone and your computer.</span><button class="btn gbtn" type="button" id="signIn">${G_ICO}Sign in</button>`;
+      return;
+    }
+    const state = sync.busy ? 'Syncing…' : sync.err ? sync.err : sync.last ? 'Synced' : 'Not synced yet';
+    el.innerHTML = `<span class="acc-dot${sync.err ? ' err' : sync.last && !sync.busy ? ' on' : ''}"></span><span class="acc-txt"><b>${esc(state)}</b><br>${esc(a.email || 'Signed in with Google')}</span><button class="btn" type="button" id="signOut">Sign out</button>`;
+  }
+  $('account').addEventListener('click', async e => {
+    if (e.target.closest('#signIn')) { saveCurrent(); location.assign(ID + '/authorize?provider=google'); }
+    if (e.target.closest('#signOut')) {
+      const a = loadAuth();
+      if (a) fetch(ID + '/logout', { method: 'POST', headers: { Authorization: 'Bearer ' + a.access } }).catch(() => {});
+      saveAuth(null); sync.last = 0; sync.err = ''; renderAccount();
+      toast('Signed out. Your library stays on this device.', 3000);
+    }
+  });
+  const signedBack = authFromHash();
+  async function startSync() {
+    if (location.protocol === 'file:') return;
+    try {
+      const r = await fetch(ID + '/settings', { cache: 'no-store' });
+      if (r.ok && /json/.test(r.headers.get('content-type') || '')) { const j = await r.json(); sync.on = true; sync.google = !!(j.external && j.external.google); }
+    } catch (e) {}
+    if (sheetOpen('libSheet')) renderAccount();
+    if (signedBack && signedBack.error) toast('Sign-in did not work: ' + signedBack.error, 4000);
+    if (signedBack && signedBack.ok && sync.on) { openLib(); toast('Signed in: your library is syncing', 3000); }
+    syncNow();
+  }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - sync.last > 30000) syncNow(); });
+  window.addEventListener('online', () => syncNow());
 
   let toastT;
   function toast(msg, ms = 2200) { const t = $('toast'); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, ms); }
@@ -1919,6 +2022,7 @@ body { margin: 0; -webkit-text-size-adjust: 100%; }
 
   if (!restoreCurrent()) firstProg();
   renderAll();
+  startSync();
   // Mise à jour : le nouveau service worker prend la main, on propose de recharger tout de suite
   // (la suite en cours est gardée, rien n'est perdu). Au retour dans l'app, on vérifie s'il y a du nouveau.
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
