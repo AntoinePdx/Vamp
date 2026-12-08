@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Vamp</title>
-<meta name="description" content="Play R&B, neo-soul, disco and house chords with your fingers, and share them as MIDI.">
+<meta name="description" content="Play chord progressions with your fingers, save them, and send them to your MIDI controller.">
 <meta name="theme-color" content="#fafafb">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -130,7 +130,6 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 .bar button { border: 0; border-radius: var(--radius-btn); padding: 14px 16px; font-size: 1rem; font-weight: 600; cursor: pointer; }
 .bar button:active { transform: scale(0.98); }
 #gen { flex: 1; background: var(--accent); color: #fff; }
-#share { flex: none; display: inline-flex; align-items: center; gap: 7px; background: var(--bg); color: var(--ink); border: var(--bw) solid var(--line); }
 .share-ico { width: 18px; height: 18px; }
 .prow { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .prow .label { margin: 0; }
@@ -179,7 +178,6 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 .pad .ch b { font-weight: 650; }
 .bar { border-color: var(--line); border-radius: 16px; box-shadow: 0 10px 30px rgba(20, 22, 40, .10); }
 .bar button { border-radius: 10px; }
-#share { border-color: var(--line); background: var(--surface); }
 
 .notes.idle .note.root { color: #fff; }
 
@@ -217,7 +215,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 #back svg { width: 20px; height: 20px; }
 #back:disabled { color: #c3c5cc; cursor: default; }
 #back:disabled:active { transform: none; }
-@media (max-width: 359px) { .bar { gap: 6px; padding: 7px; } .bar button { padding: 13px 10px; font-size: 0.92rem; } #share { gap: 5px; } #back { width: 40px; padding: 0; } }
+@media (max-width: 359px) { .bar { gap: 6px; padding: 7px; } .bar button { padding: 13px 10px; font-size: 0.92rem; } #save { gap: 5px; } #back { width: 40px; padding: 0; } }
 
 /* Mode Edit : pad choisi entouré, accords du dessous en pointillés, cadenas sous la suite */
 .pads.suite .pad.sel { box-shadow: 0 0 0 3px var(--bg), 0 0 0 5px var(--ink); }
@@ -239,6 +237,64 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 .update { position: fixed; left: 50%; top: calc(10px + env(safe-area-inset-top, 0px)); transform: translateX(-50%); z-index: 45; max-width: calc(100% - 32px); border: 0; border-radius: 999px; padding: 10px 16px; background: var(--accent); color: #fff; font-size: 0.86rem; white-space: nowrap; box-shadow: 0 8px 24px rgba(47, 79, 216, .3); cursor: pointer; }
 .toast { position: fixed; left: 50%; bottom: calc(96px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); max-width: calc(100% - 32px); background: var(--ink); color: var(--bg); font-size: 0.86rem; padding: 9px 14px; border-radius: var(--radius-btn); z-index: 40; text-align: center; }
 @media (prefers-reduced-motion: reduce) { .pad { transition: none; } .pad.held { transform: none; } }
+
+/* En haut : résumé style + tonalité, et le bouton de la bibliothèque */
+.top-row { display: flex; gap: 8px; }
+.top-row .picker-head { flex: 1; min-width: 0; }
+.lib-btn { position: relative; flex: none; width: 44px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--accent); cursor: pointer; box-shadow: 0 1px 2px rgba(20, 22, 40, .04); }
+.lib-btn svg { width: 21px; height: 21px; }
+.lib-dot { position: absolute; top: 7px; right: 7px; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
+#save { flex: none; display: inline-flex; align-items: center; gap: 7px; background: var(--surface); color: var(--ink); border: 1px solid var(--line); }
+
+/* Feuilles (Save, Library) : depuis le bas sur téléphone, au centre sur grand écran */
+body.sheet-open { overflow: hidden; }
+.sheet { position: fixed; inset: 0; z-index: 30; display: flex; align-items: flex-end; justify-content: center; background: rgba(20, 22, 40, .32); }
+.sheet-card { width: 100%; max-width: 560px; max-height: calc(100% - 16px - env(safe-area-inset-top, 0px)); overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 12px;
+  background: var(--surface); border-radius: 18px 18px 0 0; padding: 16px 16px calc(18px + env(safe-area-inset-bottom, 0px)); box-shadow: 0 -10px 40px rgba(20, 22, 40, .18); }
+.sheet-card.tall { min-height: min(560px, calc(100% - 16px - env(safe-area-inset-top, 0px))); }
+@media (min-width: 700px) { .sheet { align-items: center; } .sheet-card { border-radius: 18px; padding-bottom: 18px; } }
+.sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.sheet-head h2 { margin: 0; font-size: 1.15rem; font-weight: 650; letter-spacing: -0.01em; }
+.x { flex: none; width: 34px; height: 34px; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 50%; background: var(--bg); color: var(--muted); cursor: pointer; }
+.x svg { width: 18px; height: 18px; }
+.sheet-sum { margin: -4px 0 0; color: var(--muted); font-size: 0.86rem; overflow-wrap: anywhere; }
+.field { display: flex; flex-direction: column; gap: 6px; font-size: 0.74rem; font-weight: 500; color: var(--muted); }
+.field input { font: 600 1.05rem var(--font); color: var(--ink); padding: 11px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; }
+.field input:focus { outline: 2px solid var(--accent); outline-offset: 0; border-color: transparent; }
+.hint { margin: -4px 0 0; color: var(--muted); font-size: 0.76rem; }
+.hint:empty { display: none; }
+.btn { border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 10px; padding: 12px 10px; font-size: 0.92rem; font-weight: 600; cursor: pointer; min-width: 0; }
+.btn:disabled { color: #c3c5cc; cursor: default; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.linkish { border: 0; background: none; padding: 0; color: var(--accent); font: inherit; font-weight: 500; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+
+/* Compte (synchro) */
+.account { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px; background: var(--bg); font-size: 0.84rem; color: var(--muted); }
+.account .acc-txt { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.account .acc-txt b { color: var(--ink); font-weight: 600; }
+.account .btn { flex: none; padding: 8px 12px; font-size: 0.82rem; }
+.acc-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: #c3c5cc; }
+.acc-dot.on { background: #1f9d55; }
+.acc-dot.err { background: #d14343; }
+.gbtn { display: inline-flex; align-items: center; gap: 8px; }
+.gbtn svg { width: 16px; height: 16px; }
+
+/* Liste de la bibliothèque */
+.lib { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.li { display: flex; align-items: center; gap: 4px; border-top: 1px solid var(--line); padding: 6px 0; }
+.li:first-child { border-top: 0; }
+.li-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; border: 0; background: none; text-align: left; padding: 6px 4px; cursor: pointer; border-radius: 8px; }
+.li-name { font-weight: 650; font-size: 0.98rem; }
+.li.cur .li-name::after { content: "  ·  on screen"; font-weight: 500; font-size: 0.76rem; color: var(--accent); }
+.li-chords { font-size: 0.84rem; color: var(--ink); overflow-wrap: anywhere; }
+.li-meta { font-size: 0.74rem; color: var(--muted); }
+.li-acts { flex: none; display: flex; gap: 2px; }
+.ico { width: 38px; height: 38px; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 10px; background: none; color: var(--muted); cursor: pointer; }
+.ico svg { width: 19px; height: 19px; }
+.ico.confirm { width: auto; padding: 0 10px; background: #d14343; color: #fff; font-size: 0.8rem; font-weight: 600; }
+.li-name input { font: 650 0.98rem var(--font); width: 100%; padding: 4px 6px; border: 1px solid var(--accent); border-radius: 6px; }
+.lib-empty { padding: 28px 8px; text-align: center; color: var(--muted); font-size: 0.9rem; line-height: 1.5; }
 </style>
 <style>
 /* Base : marges des encoches de l'iPhone, et l'attribut hidden toujours respecté */
@@ -250,10 +306,13 @@ body { margin: 0; -webkit-text-size-adjust: 100%; }
 <body>
 <div class="app">
   <section class="picker">
+    <div class="top-row">
     <button class="picker-head" id="pickerHead" type="button" aria-expanded="true" aria-controls="pickerBody">
       <span class="ph-sum"><svg class="ph-logo" viewBox="0 0 64 64" role="img" aria-label="Vamp"><rect width="64" height="64" rx="14" fill="#2f4fd8"/><g stroke="#ffffff" stroke-opacity="0.4" stroke-width="1.2"><line x1="8" y1="18" x2="56" y2="18"/><line x1="8" y1="25" x2="56" y2="25"/><line x1="8" y1="32" x2="56" y2="32"/><line x1="8" y1="39" x2="56" y2="39"/><line x1="8" y1="46" x2="56" y2="46"/></g><g fill="#ffffff"><ellipse cx="13.5" cy="18" rx="4.6" ry="3.3" transform="rotate(-20 13.5 18)"/><ellipse cx="22.75" cy="32" rx="4.6" ry="3.3" transform="rotate(-20 22.75 32)"/><ellipse cx="41.25" cy="32" rx="4.6" ry="3.3" transform="rotate(-20 41.25 32)"/><ellipse cx="50.5" cy="18" rx="4.6" ry="3.3" transform="rotate(-20 50.5 18)"/></g><ellipse cx="32" cy="46" rx="4.6" ry="3.3" transform="rotate(-20 32 46)" fill="#1d1e22"/></svg><b id="sumStyle"></b><span id="sumKey"></span></span>
       <span class="ph-act"><span id="phLabel">Hide</span><i class="chev" aria-hidden="true"></i></span>
     </button>
+    <button class="lib-btn" id="libBtn" type="button" aria-label="Library" title="Library"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7.5A2.5 2.5 0 0 1 5.5 5H9l2 2h7.5A2.5 2.5 0 0 1 21 9.5v7a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 16.5z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg><span class="lib-dot" id="libDot" hidden></span></button>
+    </div>
     <div class="collapse" id="pickerBody">
       <div class="collapse-in">
         <div class="controls">
@@ -302,11 +361,40 @@ body { margin: 0; -webkit-text-size-adjust: 100%; }
   </section>
 
   <div class="bar">
-    <button id="share" type="button"><svg class="share-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Share MIDI</button>
+    <button id="save" type="button"><svg class="share-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 4h11v16l-5.5-3.8L6.5 20z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>Save</button>
     <button id="back" type="button" aria-label="Previous progression" title="Previous progression" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     <button id="gen" type="button">Generate</button>
   </div>
 </div>
+
+<div class="sheet" id="saveSheet" hidden>
+  <div class="sheet-card" role="dialog" aria-modal="true" aria-labelledby="saveTitle">
+    <div class="sheet-head"><h2 id="saveTitle">Save progression</h2><button class="x" type="button" data-close aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div>
+    <p class="sheet-sum" id="saveSum"></p>
+    <label class="field"><span>Name</span><input id="saveName" type="text" maxlength="12" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done"></label>
+    <p class="hint">Up to 12 characters, no accents: the controller shows the same name.</p>
+    <button class="btn primary" id="saveLib" type="button">Save to library</button>
+    <div class="btn-row">
+      <button class="btn" id="saveBox" type="button">Send to controller</button>
+      <button class="btn" id="saveShare" type="button">Share MIDI</button>
+    </div>
+    <p class="hint box-hint">To send to the controller, choose “Save to Files”, then its IMPORT folder.</p>
+  </div>
+</div>
+
+<div class="sheet" id="libSheet" hidden>
+  <div class="sheet-card tall" role="dialog" aria-modal="true" aria-labelledby="libTitle">
+    <div class="sheet-head"><h2 id="libTitle">Library</h2><button class="x" type="button" data-close aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div>
+    <div class="account" id="account"></div>
+    <div class="btn-row">
+      <button class="btn" id="libImport" type="button">Load from controller</button>
+      <button class="btn" id="libSendAll" type="button">Send all to controller</button>
+    </div>
+    <p class="hint lib-folder" id="libFolder"></p>
+    <ul class="lib" id="libList"></ul>
+  </div>
+</div>
+<input type="file" id="fileIn" accept=".mid,.midi,audio/midi,audio/x-midi,audio/mid" multiple hidden>
 
 <div class="toast" id="toast" hidden></div>
 <button class="update" id="update" type="button" hidden>New version ready · <b>Tap to reload</b></button>
@@ -567,7 +655,7 @@ body { margin: 0; -webkit-text-size-adjust: 100%; }
               a:.002, sus:0, dec:.3, fMul:5, q:.5, env:1, lvl:1.05, chorus:.2, minRel:.25 }
   };
   const SOUND_ORDER = ['juno','rhodes','orgue','cordes','pluck'];
-  const st = { style:'neosoul', mode:'maj', key:2, fr:false, sound:'juno', prog:[], others:[], locks:[false,false,false,false], k:{ cutoff:0.55, release:0.35, chorus:0.6 } };
+  const st = { style:'neosoul', mode:'maj', key:2, fr:false, sound:'juno', prog:[], others:[], locks:[false,false,false,false], libId:null, k:{ cutoff:0.55, release:0.35, chorus:0.6 } };
   try {
     const s = JSON.parse(localStorage.getItem('atelier-accords-v3') || '{}');
     if (PRESETS[s.sound]) st.sound = s.sound;
@@ -591,6 +679,7 @@ body { margin: 0; -webkit-text-size-adjust: 100%; }
   };
   const prettyRn = rn => rn.replace(/^b/,'♭').replace(/^#/,'♯');
   function info(tok, key = st.key, mode = st.mode) {
+    if (isRaw(tok)) return rawInfo(tok, key, mode);
     const [rn, rest] = tok.split(':');
     const [q, bassRn] = rest.split('@');
     const off = degOff(rn);
@@ -608,6 +697,7 @@ body { margin: 0; -webkit-text-size-adjust: 100%; }
       rootName: noteName(root, flat), qual: Q[q].sym + slash, qBase: Q[q].sym, qSlash: slash,
       name: noteName(root, flat) + Q[q].sym + slash,
       ascii: ((flat ? FLAT : SHARP)[root] + Q[q].sym + (bassRn ? 'on' + (bassFlat ? FLAT : SHARP)[bassPc] : '')).replace(/♭/g,'b').replace(/♯/g,'#').replace(/°/g,'dim').replace(/\//g,'').replace(/#/g,'s'),
+      mk: (flat ? FLAT : SHARP)[root] + symAscii(q) + (bassRn ? '/' + (bassFlat ? FLAT : SHARP)[bassPc] : ''),
       roman: prettyRn(rn) + Q[q].rn + (bassRn ? '/' + prettyRn(bassRn) : ''),
       pcs: [...new Set([bassPc].concat(ivs.map(i => (root + i) % 12)))],
       bassPc,
@@ -616,9 +706,63 @@ body { margin: 0; -webkit-text-size-adjust: 100%; }
       bass: 36 + bassPc
     };
   }
+  // ---------- Accords exacts (lus dans un fichier MIDI, par exemple venus du boîtier) ----------
+  // Jeton « ~ton|jeton|nom|basse|notes » : les notes MIDI exactes, la tonalité d'origine, le nom écrit dans le fichier
+  // et, si on l'a reconnu, l'accord Vamp équivalent (degré:couleur), qui donne le nom et le degré affichés.
+  // Dans une autre tonalité, tout est transposé du plus petit intervalle (± 6 demi-tons) : le voicing garde son registre.
+  const isRaw = t => t[0] === '~';
+  const rawTok = (home, tok, name, bass, notes) => '~' + [home, tok || '', encodeURIComponent(name || ''), bass == null ? '' : bass, notes.join('.')].join('|');
+  function parseRaw(t) {
+    const [h, tok, name, bass, notes] = t.slice(1).split('|');
+    return { home: +h, tok: tok || '', name: decodeURIComponent(name || ''), bass: bass === '' || bass == null ? null : +bass, notes: (notes || '').split('.').map(Number) };
+  }
+  const PC = { C:0, D:2, E:4, F:5, G:7, A:9, B:11 };
+  const DEG = ['I','♭II','II','♭III','III','IV','♯IV','V','♭VI','VI','♭VII','VII'];
+  const symAscii = q => Q[q].sym.replace('6(9)', '69').replace('°7', 'dim7').replace(/♭/g, 'b').replace(/♯/g, '#');
+  const pcOf = (letter, acc) => (PC[letter] + (acc === 'b' ? 11 : acc === '#' ? 1 : 0)) % 12;
+  // « Bbmaj9/C » → fondamentale, couleur écrite, basse
+  const NAME_RE = /^([A-G])([b#]?)(.*?)(?:\/([A-G])([b#]?))?$/;
+  const SUFFIX_RE = /^(?:$|[0-9(+\-ø°oMm^]|maj|min|dim|aug|sus|add|alt)/;   // « Chord 3 » n'est pas un Do
+  function rawInfo(t, key, mode) {
+    const r = parseRaw(t), d = ((key - r.home) % 12 + 18) % 12 - 6;
+    const notes = r.notes.map(n => n + d), bass0 = r.bass == null ? null : r.bass + d;
+    if (r.tok) {
+      const c = info(r.tok, key, mode);
+      return Object.assign({}, c, { tok: t, raw: true, notes, exact: notes, bass: bass0 == null ? c.bass : bass0 });
+    }
+    // Accord non reconnu : le nom du fichier, transposé si on en lit la fondamentale
+    const m = NAME_RE.exec(r.name), upperPcs = [...new Set(notes.map(n => ((n % 12) + 12) % 12))];
+    let root = null, flat = keyFlat(key, mode), suffix = r.name, slashPc = null, slashFlat = flat;
+    if (m && SUFFIX_RE.test(m[3])) {
+      root = (pcOf(m[1], m[2]) + d + 12) % 12; if (m[2]) flat = m[2] === 'b';
+      suffix = m[3];
+      if (m[4]) { slashPc = (pcOf(m[4], m[5]) + d + 12) % 12; slashFlat = m[5] ? m[5] === 'b' : flat; }
+    }
+    const bass = bass0 != null ? bass0 : 36 + (slashPc != null ? slashPc : root != null ? root : ((Math.min(...notes) % 12) + 12) % 12);
+    const bassPc = bass % 12;
+    const pretty = x => x.replace(/b/g, '♭').replace(/#/g, '♯');
+    const rootName = root == null ? '' : noteName(root, flat), qBase = root == null ? (r.name || 'Chord') : pretty(suffix);
+    const qSlash = slashPc == null ? '' : '/' + noteName(slashPc, slashFlat);
+    const mk = root == null ? r.name : (flat ? FLAT : SHARP)[root] + suffix + (slashPc == null ? '' : '/' + (slashFlat ? FLAT : SHARP)[slashPc]);
+    return {
+      tok: t, raw: true, root: root == null ? bassPc : root, flat, off: root == null ? 0 : (root - key + 12) % 12,
+      rootName, qual: qBase + qSlash, qBase, qSlash, name: rootName + qBase + qSlash,
+      ascii: mk.replace(/[^A-Za-z0-9]/g, '').replace(/#/g, 's') || 'Chord', mk,
+      roman: root == null ? '·' : DEG[(root - key + 12) % 12],
+      pcs: [...new Set([bassPc].concat(upperPcs))], bassPc, upperPcs, notes, exact: notes, bass
+    };
+  }
+
   // Jeton valide (suite gardée en mémoire, bibliothèque, fichier importé) : on refuse tout ce qu'info() ne sait pas lire
   function validTok(t) {
     if (typeof t !== 'string') return false;
+    if (isRaw(t)) {
+      try {
+        const r = parseRaw(t), midi = n => Number.isInteger(n) && n >= 0 && n <= 127;
+        return Number.isInteger(r.home) && r.home >= 0 && r.home < 12 && r.notes.length >= 1 && r.notes.length <= 12 && r.notes.every(midi)
+          && (r.bass == null || midi(r.bass)) && r.name.length <= 32 && (!r.tok || (!isRaw(r.tok) && validTok(r.tok))) && !!info(t);
+      } catch (e) { return false; }
+    }
     try {
       const { rn, q, b } = parseTok(t), ok = r => /^[b#]?(I|II|III|IV|V|VI|VII)$/i.test(r);
       return !!Q[q] && ok(rn) && (b === undefined || ok(b)) && !!info(t);
@@ -666,6 +810,7 @@ body { margin: 0; -webkit-text-size-adjust: 100%; }
   const TRIADS = ['maj', 'm'];
   const parseTok = tok => { const [rn, rest] = tok.split(':'); const [q, b] = rest.split('@'); return { rn, q, b }; };
   function role(tok) {
+    if (isRaw(tok)) { const x = parseRaw(tok); return x.tok ? role(x.tok) : 'x:' + tok; }
     const { rn, q, b } = parseTok(tok), r = degOff(rn);
     let f = FAM[q];
     if (b) {
@@ -806,10 +951,12 @@ body { margin: 0; -webkit-text-size-adjust: 100%; }
   // Voicings enchaînés de la suite (en boucle : le 1er accord est recalé sur le dernier), puis les autres accords
   function voiceSuite(prog, key = st.key, mode = st.mode) {
     const cs = prog.map(t => info(t, key, mode));
+    // Un accord exact (importé) garde ses notes ; les autres s'enchaînent autour de lui
+    const next = (prev, c) => c.exact || voiceAfter(prev, c);
     let vs = []; let prev = null;
-    cs.forEach(c => { prev = voiceAfter(prev, c); vs.push(prev); });
-    const first = voiceAfter(vs[vs.length - 1], cs[0]);
-    if (Math.abs(mean(first) - CENTER) < 5) { vs = []; prev = first; vs.push(first); cs.slice(1).forEach(c => { prev = voiceAfter(prev, c); vs.push(prev); }); }
+    cs.forEach(c => { prev = next(prev, c); vs.push(prev); });
+    const first = next(vs[vs.length - 1], cs[0]);
+    if (!cs[0].exact && Math.abs(mean(first) - CENTER) < 5) { vs = []; prev = first; vs.push(first); cs.slice(1).forEach(c => { prev = next(prev, c); vs.push(prev); }); }
     return vs;
   }
   // Notes de chaque accord d'une suite : un accord répété garde le voicing de sa 1re apparition (comme sur les pads)
@@ -823,7 +970,7 @@ body { margin: 0; -webkit-text-size-adjust: 100%; }
     const vs = suiteVoicings(st.prog);
     st.prog.forEach((t, i) => { voicing[t] = vs[i]; });
     const ref = vs[0];
-    st.others.forEach(t => { if (!voicing[t]) voicing[t] = voiceAfter(ref, info(t)); });
+    st.others.forEach(t => { if (!voicing[t]) { const c = info(t); voicing[t] = c.exact || voiceAfter(ref, c); } });
   }
 
   // ---------- Rendu ----------
@@ -883,16 +1030,16 @@ body { margin: 0; -webkit-text-size-adjust: 100%; }
   }
   // Nouvelle suite : les « autres accords » sont recalculés (pendant l'édition, ils restent en place)
   function setProg(p) { st.prog = p.slice(); st.others = otherChords(); }
-  const firstProg = () => { setProg(bank().progs[0].split(' ')); st.locks = [false, false, false, false]; };
+  const firstProg = () => { setProg(bank().progs[0].split(' ')); st.locks = [false, false, false, false]; st.libId = null; };
 
   // ---------- Suite en cours, gardée d'une ouverture à l'autre (et après une mise à jour) ----------
   const CUR_KEY = 'vamp-current';
-  function saveCurrent() { try { localStorage.setItem(CUR_KEY, JSON.stringify({ style: st.style, mode: st.mode, key: st.key, prog: st.prog, locks: st.locks })); } catch (e) {} }
+  function saveCurrent() { try { localStorage.setItem(CUR_KEY, JSON.stringify({ style: st.style, mode: st.mode, key: st.key, prog: st.prog, locks: st.locks, libId: st.libId })); } catch (e) {} }
   function restoreCurrent() {
     try {
       const c = JSON.parse(localStorage.getItem(CUR_KEY) || 'null');
       if (!c || c.style !== st.style || c.mode !== st.mode || !Array.isArray(c.prog) || !c.prog.length || c.prog.length > MAX_CHORDS || !c.prog.every(validTok)) return false;
-      setProg(c.prog); st.locks = c.prog.map((_, i) => !!(Array.isArray(c.locks) && c.locks[i]));
+      setProg(c.prog); st.locks = c.prog.map((_, i) => !!(Array.isArray(c.locks) && c.locks[i])); st.libId = typeof c.libId === 'string' ? c.libId : null;
       return true;
     } catch (e) { return false; }
   }
@@ -900,7 +1047,7 @@ body { margin: 0; -webkit-text-size-adjust: 100%; }
   // ---------- Retour arrière : historique des suites, en mémoire seulement ----------
   const past = [];
   function pushHistory() {
-    past.push({ style: st.style, mode: st.mode, key: st.key, prog: st.prog.slice(), others: st.others.slice(), locks: st.locks.slice() });
+    past.push({ style: st.style, mode: st.mode, key: st.key, prog: st.prog.slice(), others: st.others.slice(), locks: st.locks.slice(), libId: st.libId });
     if (past.length > 50) past.shift();
     $('back').disabled = false;
   }
@@ -908,7 +1055,7 @@ body { margin: 0; -webkit-text-size-adjust: 100%; }
     const h = past.pop(); if (!h) return;
     releaseAll();
     const changed = h.style !== st.style || h.mode !== st.mode || h.key !== st.key;
-    Object.assign(st, { style: h.style, mode: h.mode, key: h.key, prog: h.prog, others: h.others, locks: h.locks });
+    Object.assign(st, { style: h.style, mode: h.mode, key: h.key, prog: h.prog, others: h.others, locks: h.locks, libId: h.libId });
     sel = null; fresh = null;
     if (changed) { savePrefs(); renderSelectors(); }
     renderPads(); showChord(null);
@@ -1163,7 +1310,7 @@ body { margin: 0; -webkit-text-size-adjust: 100%; }
     const h = { voices: [] }; held.set(pad, h);
     ensureAudio().then(() => {
       if (held.get(pad) !== h) return;
-      const notes = voicing[c.tok] || voiceAfter(null, c);
+      const notes = voicing[c.tok] || c.exact || voiceAfter(null, c);
       const t = ctx.currentTime + 0.005, vel = 0.3 / Math.sqrt(notes.length);
       h.voices.push(voice(c.bass, t, 0.22, true));
       notes.forEach(m => h.voices.push(voice(m, t, vel, false)));
@@ -1195,7 +1342,10 @@ body { margin: 0; -webkit-text-size-adjust: 100%; }
   const releaseAll = () => [...held.keys()].forEach(padOff);
   document.addEventListener('visibilitychange', () => { if (document.hidden) releaseAll(); });
 
-  // ---------- MIDI : la suite en accords plaqués, une mesure par accord, au tempo du style ----------
+  // ---------- MIDI : format d'échange du boîtier (MidiControlW, FORMAT_SUITES.md) ----------
+  // Piste 1 : nom de la suite (FF 03, 12 caractères ASCII au plus), tempo du style, mesure, et un marqueur (FF 06)
+  // par accord avec son nom court (8 caractères au plus, « b » et « # »). Piste 2 : accords, canal 1.
+  // Piste 3 : basse, canal 2. Une mesure par accord, accords plaqués, mêmes voicings que sur les pads.
   function vlq(n) { const out = [n & 0x7f]; while ((n >>= 7)) out.unshift((n & 0x7f) | 0x80); return out; }
   function track(events) {
     events.sort((a, b) => a.tick - b.tick || a.order - b.order);
@@ -1206,14 +1356,32 @@ body { margin: 0; -webkit-text-size-adjust: 100%; }
     return [0x4d,0x54,0x72,0x6b, (len>>>24)&255, (len>>>16)&255, (len>>>8)&255, len&255, ...bytes];
   }
   const asciiBytes = s => Array.from(s).map(ch => ch.charCodeAt(0) & 0x7f);
-  function buildMidi() {
-    const PPQ = 480, us = Math.round(60000000 / STYLES[st.style].bpm);
+  // Nom pour le boîtier : ASCII imprimable, sans accents, 12 caractères au plus
+  const boxName = n => String(n || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^\x20-\x7e]/g, '').replace(/\s+/g, ' ').trim().slice(0, 12).trim();
+  // Nom d'accord en 8 caractères au plus : « Bbmaj7#11 » → « BbM7#11 », « Abmaj9/Bb » → « AbM9/Bb »
+  function shortName(s) {
+    const steps = [x => x.replace('6(9)', '69'), x => x.replace('maj', 'M'), x => x.replace('dim7', 'o7').replace('sus4', 'sus'), x => x.replace(/\/.*/, '')];
+    for (const f of steps) { if (s.length <= 8) break; s = f(s); }
+    return s.slice(0, 8);
+  }
+  const markerName = c => shortName(String(c.mk || '').replace(/[^\x20-\x7e]/g, ''));
+  // Une suite : { name, style, mode, key, toks } (par défaut, celle qui est à l'écran)
+  const curSuite = () => ({ name: '', style: st.style, mode: st.mode, key: st.key, toks: st.prog });
+  function buildMidi(s = curSuite()) {
+    const PPQ = 480, bpm = (STYLES[s.style] || STYLES[st.style]).bpm, us = Math.round(60000000 / bpm);
+    const nm = asciiBytes(boxName(s.name));
     const t0 = [{ tick: 0, order: 0, data: [0xff, 0x51, 3, (us>>16)&255, (us>>8)&255, us&255] }, { tick: 0, order: 0, data: [0xff, 0x58, 4, 4, 2, 24, 8] }];
+    if (nm.length) t0.unshift({ tick: 0, order: -1, data: [0xff, 0x03, nm.length, ...nm] });
+    // Armure (FF 59) et style (texte FF 01) : Vamp retrouve la tonalité, le mode et le style à l'import ; le boîtier les ignore
+    let sf = (((s.mode === 'min' ? s.key + 3 : s.key) % 12) * 7) % 12; if (keyFlat(s.key, s.mode)) sf -= 12;
+    const tx = asciiBytes('Vamp style=' + s.style);
+    t0.push({ tick: 0, order: 0, data: [0xff, 0x59, 2, sf & 255, s.mode === 'min' ? 1 : 0] }, { tick: 0, order: 0, data: [0xff, 0x01, tx.length, ...tx] });
     const n1 = asciiBytes('Accords'), n2 = asciiBytes('Basse');
     const ce = [{ tick: 0, order: 0, data: [0xff, 0x03, n1.length, ...n1] }], be = [{ tick: 0, order: 0, data: [0xff, 0x03, n2.length, ...n2] }];
-    const vs = suiteVoicings(st.prog);
-    st.prog.forEach((tok, bar) => {
-      const c = info(tok), on = bar * 4 * PPQ, off = on + 4 * PPQ - 20;
+    const vs = suiteVoicings(s.toks, s.key, s.mode);
+    s.toks.forEach((tok, bar) => {
+      const c = info(tok, s.key, s.mode), on = bar * 4 * PPQ, off = on + 4 * PPQ - 20, mk = asciiBytes(markerName(c));
+      if (mk.length) t0.push({ tick: on, order: 1, data: [0xff, 0x06, mk.length, ...mk] });
       // Exactement le voicing qu'on entend sur le pad (un accord répété garde le même voicing)
       vs[bar].forEach(m => { ce.push({ tick: on, order: 2, data: [0x90, m, 80] }); ce.push({ tick: off, order: 1, data: [0x80, m, 0] }); });
       be.push({ tick: on, order: 2, data: [0x91, c.bass, 95] }); be.push({ tick: off, order: 1, data: [0x81, c.bass, 0] });
@@ -1221,7 +1389,190 @@ body { margin: 0; -webkit-text-size-adjust: 100%; }
     const head = [0x4d,0x54,0x68,0x64, 0,0,0,6, 0,1, 0,3, (PPQ>>8)&255, PPQ&255];
     return new Uint8Array([...head, ...track(t0), ...track(ce), ...track(be)]);
   }
-  const fileBase = () => `${STYLES[st.style].name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace('&','n')}_${(keyFlat() ? FLAT : SHARP)[st.key].replace('#', 's')}${st.mode === 'min' ? 'm' : ''}_${STYLES[st.style].bpm}bpm_${st.prog.map(t => info(t).ascii).join('-')}`.replace(/[^A-Za-z0-9_\-]/g, '');
+  const safeFile = n => boxName(n).replace(/[\\/:*?"<>|]/g, '-');
+  // Fichier partagé : « nom_tonalité_tempo » ; sans nom : style, tonalité, tempo et accords
+  function fileBase(s = curSuite()) {
+    const k = (keyFlat(s.key, s.mode) ? FLAT : SHARP)[s.key].replace('#', 's') + (s.mode === 'min' ? 'm' : '');
+    const bpm = (STYLES[s.style] || STYLES[st.style]).bpm;
+    if (boxName(s.name)) return `${safeFile(s.name)}_${k}_${bpm}bpm`;
+    return `${STYLES[s.style].name.normalize('NFD').replace(/[̀-ͯ]/g, '').replace('&','n')}_${k}_${bpm}bpm_${s.toks.map(t => info(t, s.key, s.mode).ascii).join('-')}`.replace(/[^A-Za-z0-9_\-]/g, '');
+  }
+
+  // ---------- Lire un fichier MIDI (boîtier, logiciel de musique, ancien export de Vamp) ----------
+  // Accords = notes du canal 1 qui démarrent ensemble (à un trente-deuxième de noire près), basse = canal 2,
+  // nom de la suite = FF 03 de la 1re piste, nom de chaque accord = marqueur FF 06 au même instant.
+  function parseMidi(buf) {
+    const d = new Uint8Array(buf);
+    const str = (o, n) => String.fromCharCode(...d.subarray(o, Math.min(d.length, o + n)));
+    const u32 = o => ((d[o] << 24) | (d[o + 1] << 16) | (d[o + 2] << 8) | d[o + 3]) >>> 0, u16 = o => (d[o] << 8) | d[o + 1];
+    if (d.length < 14 || str(0, 4) !== 'MThd') throw new Error('notmidi');
+    const ntrk = u16(10), div = u16(12), ppq = div & 0x8000 ? 480 : (div || 480);
+    let p = 8 + u32(4), trk = 0, name = '', keySig = null, style = null;
+    const notes = [], markers = [];
+    while (p + 8 <= d.length && trk < ntrk) {
+      const id = str(p, 4), len = u32(p + 4), end = Math.min(d.length, p + 8 + len);
+      let q = p + 8; p = end;
+      if (id !== 'MTrk') continue;
+      let tick = 0, run = 0;
+      const vl = () => { let v = 0, b; do { b = d[q++]; v = v * 128 + (b & 0x7f); } while (b & 0x80 && q < end); return v; };
+      while (q < end) {
+        tick += vl();
+        const sb = d[q];
+        if (sb === 0xff) {
+          const type = d[q + 1]; q += 2; const l = vl(); const txt = str(q, l); q += l;
+          if (type === 0x03 && trk === 0 && !name) name = txt;
+          else if (type === 0x06) markers.push({ tick, txt });
+          else if (type === 0x59 && l === 2 && !keySig) { const sf = d[q - 2] > 127 ? d[q - 2] - 256 : d[q - 2], major = ((sf * 7) % 12 + 12) % 12; keySig = d[q - 1] ? { key: (major + 9) % 12, mode: 'min' } : { key: major, mode: 'maj' }; }
+          else if (type === 0x01 && /^Vamp style=/.test(txt)) style = txt.slice(11);
+          else if (type === 0x2f) break;
+          continue;
+        }
+        if (sb === 0xf0 || sb === 0xf7) { q++; q += vl(); continue; }
+        if (sb & 0x80) { run = sb; q++; } else if (!run) { q++; continue; }
+        const type = run & 0xf0, one = type === 0xc0 || type === 0xd0;
+        if (type === 0x90 && d[q + 1] > 0) notes.push({ tick, ch: run & 0x0f, n: d[q] });
+        q += one ? 1 : 2;
+      }
+      trk++;
+    }
+    // Accords sur le canal 1 ; sinon sur le premier canal utilisé (hors canal 2, celui de la basse)
+    const chans = [...new Set(notes.map(x => x.ch))].sort((a, b) => a - b);
+    const main = chans.includes(0) ? 0 : (chans.find(c => c !== 1) ?? chans[0]);
+    const tol = Math.max(1, Math.round(ppq / 8)), near = (a, b) => Math.abs(a - b) <= tol;
+    const groups = [];
+    notes.filter(x => x.ch === main).sort((a, b) => a.tick - b.tick).forEach(x => {
+      const g = groups[groups.length - 1];
+      if (g && x.tick - g.tick <= tol) g.notes.push(x.n); else groups.push({ tick: x.tick, notes: [x.n] });
+    });
+    if (!groups.length) throw new Error('nochords');
+    const cut = groups.length > MAX_CHORDS;
+    const chords = groups.slice(0, MAX_CHORDS).map(g => {
+      const ns = [...new Set(g.notes)].sort((a, b) => a - b).slice(0, 8);
+      const bs = main === 0 ? notes.filter(x => x.ch === 1 && near(x.tick, g.tick)).map(x => x.n) : [];
+      const mk = markers.find(m => near(m.tick, g.tick));
+      return { notes: ns, bass: bs.length ? Math.min(...bs) : null, marker: mk ? mk.txt.replace(/[^\x20-\x7e]/g, '').trim().slice(0, 16) : '' };
+    });
+    return { name: name.replace(/[^\x20-\x7e]/g, '').trim(), chords, cut, keySig, style: STYLES[style] ? style : null };
+  }
+
+  // ---------- Reconnaître les accords d'un fichier ----------
+  // Pour chaque accord : la fondamentale et la couleur (table Q) dont les notes, basse comprise, sont exactement
+  // celles du fichier (la quinte juste peut manquer). Le nom écrit dans le fichier départage les cas ambigus.
+  // Puis on choisit la tonalité qui donne le plus d'accords connus des suites écrites, et le style le plus proche.
+  const NAME_ALIAS = { '':'maj', 'M':'maj', 'M7':'maj7', 'M9':'maj9', 'M7#11':'maj7#11', 'Maj7':'maj7', 'Maj9':'maj9', '6/9':'69', '6(9)':'69',
+                       'o7':'dim', 'dim':'dim', '7sus':'sus4', '9sus':'9sus4', 'm7-5':'m7b5', 'ø':'m7b5', 'ø7':'m7b5', 'min7':'m7', '-7':'m7' };
+  function parseName(name) {
+    const m = NAME_RE.exec(String(name || '').trim()); if (!m) return null;
+    let q = NAME_ALIAS[m[3]] || null;
+    if (!q) for (const k in Q) if (symAscii(k) === m[3]) { q = k; break; }
+    return q ? { r: pcOf(m[1], m[2]), q, b: m[4] ? pcOf(m[4], m[5]) : pcOf(m[1], m[2]) } : null;
+  }
+  function chordCands(notes, bass) {
+    const P = new Set(notes.map(n => n % 12)), out = [];
+    const same = (A, B) => A.size === B.size && [...A].every(x => B.has(x));
+    if (bass == null) {
+      // Pas de basse : les notes doivent être dans l'accord ; seules la fondamentale et la quinte peuvent manquer
+      if (P.size < 3) return out;
+      for (const q in Q) for (let r = 0; r < 12; r++) {
+        const S = new Set(Q[q].iv.map(i => (r + i) % 12));
+        // Sans fondamentale seulement avec 4 notes ou plus (sinon, trop de lectures possibles)
+        if ([...P].every(x => S.has(x)) && [...S].every(x => P.has(x) || (x === r && P.size >= 4) || (x === (r + 7) % 12 && Q[q].iv.length >= 4))) out.push({ r, q, b: r, rootless: !P.has(r) });
+      }
+      return out.sort((a, b) => a.rootless - b.rootless);
+    }
+    const bp = ((bass % 12) + 12) % 12; P.add(bp);
+    for (const q in Q) for (let r = 0; r < 12; r++) {
+      const S = new Set(Q[q].iv.map(i => (r + i) % 12)); S.add(bp);
+      let ok = same(S, P);
+      if (!ok && Q[q].iv.includes(7) && Q[q].iv.length >= 4 && (r + 7) % 12 !== bp) { S.delete((r + 7) % 12); ok = same(S, P); }
+      if (ok) out.push({ r, q, b: bp });
+    }
+    return out;
+  }
+  const SPELL = ['I','bII','II','bIII','III','IV','#IV','V','bVI','VI','bVII','VII'];
+  const tokIndexes = {};
+  function tokIndex(mode) {
+    if (tokIndexes[mode]) return tokIndexes[mode];
+    const idx = new Map();
+    ORDER.forEach(k => STYLES[k][mode].progs.forEach(p => p.split(' ').forEach(t => {
+      const { rn, q, b } = parseTok(t), key = degOff(rn) + ':' + q + '@' + (b ? degOff(b) : '');
+      if (!idx.has(key)) idx.set(key, t);
+    })));
+    return (tokIndexes[mode] = idx);
+  }
+  // Jeton Vamp pour un accord à « off » demi-tons de la tonique : l'orthographe des suites écrites si elle existe
+  function spellTok(off, q, boff, mode) {
+    const known = tokIndex(mode).get(off + ':' + q + '@' + (boff == null ? '' : boff));
+    if (known) return known;
+    let rn = SPELL[off];
+    if (FAM[q] === 'o' && (off === 1 || off === 6 || off === 8)) rn = { 1: '#I', 6: '#IV', 8: '#V' }[off];
+    if (['m', 'h', 'o'].includes(FAM[q])) rn = rn.toLowerCase();
+    return rn + ':' + q + (boff == null ? '' : '@' + SPELL[boff]);
+  }
+  function recognize(file, fileName) {
+    const chords = file.chords;
+    const cands = chords.map(c => {
+      let list = chordCands(c.notes, c.bass);
+      // Le nom écrit dans le fichier fait foi : s'il désigne un accord que Vamp ne connaît pas (Csus2, Caug…)
+      // ou qui ne correspond pas aux notes, l'accord reste « exact », avec ce nom
+      const m = NAME_RE.exec(c.marker || ''), named = !!m && SUFFIX_RE.test(m[3]);
+      if (named) {
+        const pn = parseName(c.marker);
+        list = pn ? list.filter(x => x.r === pn.r && x.q === pn.q && (x.b === pn.b || (!m[4] && c.bass == null))).map(x => Object.assign(x, { named: true })) : [];
+      }
+      return list.sort((a, b) => (a.r !== a.b) - (b.r !== b.b));
+    });
+    const sig = file.keySig;
+    // Tonalité : celle où les accords sont les plus « connus » (suites écrites), puis de la gamme.
+    // Un fichier fait par Vamp donne son armure : on la reprend.
+    let best = null;
+    for (const mode of ['maj', 'min']) for (let k = 0; k < 12; k++) {
+      if (sig && (sig.key !== k || sig.mode !== mode)) continue;
+      const idx = new Set(tokIndex(mode).values());
+      let score = 0;
+      const toks = cands.map(list => {
+        let pick = null, ps = -1;
+        list.forEach((x, j) => {
+          const t = spellTok((x.r - k + 12) % 12, x.q, x.r === x.b ? null : (x.b - k + 12) % 12, mode);
+          // Accord sur basse : seulement ceux des suites écrites (IV/V, I/III…), ou si le nom le dit
+          if (x.r !== x.b && !x.named && !idx.has(t)) return;
+          const sc = (idx.has(t) ? 3 : 0) + (diatonic(t, mode) ? 2 : 0) + (x.r === x.b ? 0.5 : 0) - j * 0.01;
+          if (sc > ps) { ps = sc; pick = t; }
+        });
+        score += Math.max(0, ps);
+        return pick;
+      });
+      const c0 = cands[0][0];
+      if (c0 && c0.r === k && (mode === 'maj' ? FAM[c0.q] === 'M' : FAM[c0.q] === 'm')) score += 1.5;
+      if (c0 && c0.r === k) score += 0.2;
+      if (!best || score > best.score + 1e-9) best = { score, key: k, mode, toks };
+    }
+    // Aucun accord reconnu : tonalité d'après le nom ou la basse du 1er accord
+    if (!best.toks.some(Boolean)) {
+      const pn = NAME_RE.exec(chords[0].marker || '');
+      best.key = pn ? pcOf(pn[1], pn[2]) : ((chords[0].bass == null ? chords[0].notes[0] : chords[0].bass) % 12); best.mode = 'maj';
+    }
+    const all = best.toks.every(Boolean);
+    // Style : celui écrit dans le fichier par Vamp, sinon celui dont les suites contiennent le plus de ces accords
+    let style = st.style, cov = -1;
+    if (file.style) style = file.style;
+    else [st.style, ...ORDER].forEach(k => {
+      const own = new Set(STYLES[k][best.mode].progs.join(' ').split(' '));
+      const n = best.toks.filter(t => t && own.has(t)).length;
+      if (n > cov) { cov = n; style = k; }
+    });
+    // Mêmes notes que Vamp (fichier fait par Vamp) : accords Vamp normaux ; sinon accords exacts
+    let toks = best.toks;
+    if (all) {
+      const vs = suiteVoicings(toks, best.key, best.mode);
+      const same = chords.every((c, i) => vs[i].join() === c.notes.join() && (c.bass == null || c.bass === info(toks[i], best.key, best.mode).bass));
+      if (!same) toks = chords.map((c, i) => rawTok(best.key, best.toks[i], c.marker, c.bass, c.notes));
+    } else {
+      toks = chords.map((c, i) => rawTok(best.key, best.toks[i], c.marker, c.bass, c.notes));
+    }
+    const name = boxName(file.name) || boxName(String(fileName || '').replace(/\.midi?$/i, '')) || 'Imported';
+    return { name, style, mode: best.mode, key: best.key, toks };
+  }
 
   // ---------- Partage du fichier MIDI ----------
   // 1) menu de partage du téléphone (AirDrop, Messages, Fichiers…), 2) sinon : téléchargement du fichier .mid
@@ -1231,16 +1582,285 @@ body { margin: 0; -webkit-text-size-adjust: 100%; }
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 10000);
   }
-  async function shareMidi() {
-    const base = fileBase(), bytes = buildMidi();
-    let file = null;
-    try { file = new File([bytes], base + '.mid', { type: 'audio/midi' }); } catch (e) {}
-    if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
-      try { await navigator.share({ files: [file], title: base + '.mid' }); return; }
-      catch (e) { if (e && e.name === 'AbortError') return; }
+  // Partager des fichiers : menu de partage du téléphone, sinon téléchargement
+  async function shareFiles(files, title) {
+    const fs = files.map(f => new File([f.bytes], f.name, { type: 'audio/midi' }));
+    if (navigator.canShare && navigator.canShare({ files: fs })) {
+      try { await navigator.share({ files: fs, title }); return 'shared'; }
+      catch (e) { if (e && e.name === 'AbortError') return 'cancel'; }
     }
-    downloadBlob(base + '.mid', new Blob([bytes], { type: 'audio/midi' })); toast('MIDI file ready');
+    files.forEach(f => downloadBlob(f.name, new Blob([f.bytes], { type: 'audio/midi' })));
+    return 'download';
   }
+  async function shareMidi(s) {
+    const name = fileBase(s) + '.mid';
+    if (await shareFiles([{ name, bytes: buildMidi(s) }], name) === 'download') toast('MIDI file ready');
+  }
+
+  // ---------- Bibliothèque : les suites enregistrées ----------
+  // Sur l'appareil (localStorage), et sur le compte si on est connecté (voir Synchro).
+  // Une suite : { id, name, style, mode, key, toks, created, updated }. Une suite supprimée garde
+  // { id, deleted: true, updated } quelque temps, pour que la synchro ne la fasse pas revenir.
+  const LIB_KEY = 'vamp-library';
+  const lib = { items: [] };
+  function validItem(x) {
+    if (!x || typeof x.id !== 'string' || !/^[a-z0-9-]{4,40}$/i.test(x.id) || !Number.isFinite(x.updated)) return false;
+    if (x.deleted) return true;
+    return typeof x.name === 'string' && x.name.length <= 12 && !!STYLES[x.style] && (x.mode === 'maj' || x.mode === 'min')
+      && Number.isInteger(x.key) && x.key >= 0 && x.key < 12 && Array.isArray(x.toks) && x.toks.length >= 1 && x.toks.length <= MAX_CHORDS && x.toks.every(validTok);
+  }
+  try { const l = JSON.parse(localStorage.getItem(LIB_KEY) || 'null'); if (l && Array.isArray(l.items)) lib.items = l.items.filter(validItem); } catch (e) {}
+  const liveItems = () => lib.items.filter(x => !x.deleted).sort((a, b) => b.updated - a.updated);
+  const findItem = id => lib.items.find(x => x.id === id && !x.deleted);
+  function saveLib(changed = true) {
+    const old = Date.now() - 180 * 864e5;
+    lib.items = lib.items.filter(x => !x.deleted || x.updated > old);
+    try { localStorage.setItem(LIB_KEY, JSON.stringify(lib)); } catch (e) { toast('Storage full: the library could not be saved'); }
+    if (changed) syncSoon();
+  }
+  const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  const suiteText = x => x.toks.map(t => info(t, x.key, x.mode).name).join(' · ');
+  // Signature sonore d'une suite (notes et basses) : pour ne pas importer deux fois la même
+  const itemSig = x => x.mode + x.key + '|' + x.toks.map(t => { const c = info(t, x.key, x.mode); return suiteVoicings([t], x.key, x.mode)[0].join('.') + '/' + c.bass; }).join(' ');
+  // Nom par défaut, 12 caractères au plus : « Neo D 3 », « Gospel F#m 2 »
+  const STYLE_ABBR = { rnb:'R&B', neosoul:'Neo', gospel:'Gospel', jazz:'Jazz', bossa:'Bossa', disco:'Disco', house:'House', amapiano:'Ama', citypop:'City', lofi:'Lofi' };
+  function defaultName(style = st.style, key = st.key, mode = st.mode) {
+    const base = STYLE_ABBR[style] + ' ' + (keyFlat(key, mode) ? FLAT : SHARP)[key] + (mode === 'min' ? 'm' : '');
+    const used = new Set(liveItems().map(x => x.name));
+    for (let n = 1; n < 1000; n++) { let nm = base + ' ' + n; if (nm.length > 12) nm = base + n; if (nm.length <= 12 && !used.has(nm)) return nm; }
+    return base.slice(0, 7) + ' ' + newId().slice(-4);
+  }
+  const escA = x => esc(x).replace(/"/g, '&quot;');
+
+  // ---------- Feuilles ----------
+  function openSheet(id) { closeSheets(); $(id).hidden = false; document.body.classList.add('sheet-open'); }
+  function closeSheets() { document.querySelectorAll('.sheet').forEach(x => { x.hidden = true; }); document.body.classList.remove('sheet-open'); }
+  const sheetOpen = id => !$(id).hidden;
+  document.querySelectorAll('.sheet').forEach(sh => sh.addEventListener('click', e => { if (e.target === sh || e.target.closest('[data-close]')) closeSheets(); }));
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSheets(); });
+
+  // ---------- Save : bibliothèque, boîtier ou partage ----------
+  const boxHint = () => { document.querySelectorAll('.box-hint').forEach(x => { x.hidden = canFolder(); }); };
+  function curItem() { return st.libId ? findItem(st.libId) : null; }
+  function saveLabel() {
+    const cur = curItem(), n = boxName($('saveName').value);
+    $('saveLib').textContent = cur && (!n || n === cur.name) ? 'Update in library' : 'Save to library';
+  }
+  function openSave() {
+    releaseAll();
+    const cur = curItem();
+    $('saveName').value = cur ? cur.name : defaultName();
+    $('saveSum').textContent = suiteText(curSuite()) + ' — ' + STYLES[st.style].name + ', ' + keyLabel();
+    saveLabel(); boxHint(); openSheet('saveSheet');
+  }
+  const nameNow = () => boxName($('saveName').value) || (curItem() || {}).name || defaultName();
+  $('saveName').addEventListener('input', e => {
+    // Seulement des caractères que le boîtier sait afficher
+    const v = e.target.value, c = v.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^\x20-\x7e]/g, '');
+    if (c !== v) e.target.value = c;
+    saveLabel();
+  });
+  $('saveName').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); } });
+  function saveToLibrary() {
+    const name = nameNow(), now = Date.now(), cur = curItem();
+    const data = { name, style: st.style, mode: st.mode, key: st.key, toks: st.prog.slice(), updated: now };
+    let msg;
+    if (cur && cur.name === name) { Object.assign(cur, data); msg = `Updated “${name}”`; }
+    else { const it = Object.assign({ id: newId(), created: now }, data); lib.items.push(it); st.libId = it.id; msg = `Saved as “${name}”`; }
+    saveLib(); saveCurrent(); closeSheets(); toast(msg);
+  }
+  $('save').onclick = openSave;
+  $('saveLib').onclick = saveToLibrary;
+  $('saveShare').onclick = () => shareMidi(Object.assign(curSuite(), { name: nameNow() }));
+  $('saveBox').onclick = () => sendToBox([Object.assign(curSuite(), { name: nameNow() })]);
+
+  // ---------- Library : liste, charger, renommer, supprimer ----------
+  const ICO = {
+    ren: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    box: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5M5 14v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    del: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+  };
+  function renderLib() {
+    const items = liveItems();
+    $('libList').innerHTML = items.length ? items.map(x => {
+      const n = x.toks.length, meta = `${STYLES[x.style].name} · ${keyLabel(x.key, x.mode)} · ${n} chord${n > 1 ? 's' : ''}`;
+      return `<li class="li${x.id === st.libId ? ' cur' : ''}" data-id="${escA(x.id)}">
+        <button class="li-main" type="button" data-act="load"><span class="li-name">${esc(x.name)}</span><span class="li-chords">${esc(suiteText(x))}</span><span class="li-meta">${esc(meta)}</span></button>
+        <span class="li-acts"><button class="ico" type="button" data-act="ren" aria-label="Rename" title="Rename">${ICO.ren}</button><button class="ico" type="button" data-act="box" aria-label="Send to controller" title="Send to controller">${ICO.box}</button><button class="ico" type="button" data-act="del" aria-label="Delete" title="Delete">${ICO.del}</button></span></li>`;
+    }).join('') : `<li class="lib-empty">No saved progressions yet.<br>Tap <b>Save</b> to keep the one you are playing.</li>`;
+    $('libSendAll').disabled = !items.length;
+    renderFolder(); renderAccount();
+  }
+  function openLib() { releaseAll(); boxHint(); renderLib(); openSheet('libSheet'); syncNow(); }
+  function loadItem(id) {
+    const x = findItem(id); if (!x) return;
+    releaseAll(); pushHistory();
+    st.style = x.style; st.mode = x.mode; st.key = x.key; sel = fresh = null;
+    setProg(x.toks); st.locks = x.toks.map(() => false); st.libId = x.id;
+    savePrefs(); renderSelectors(); renderPads(); showChord(null); closeSheets();
+    toast(`“${x.name}” loaded`);
+  }
+  function startRename(li) {
+    const x = findItem(li.dataset.id); if (!x) return;
+    const box = li.querySelector('.li-name');
+    box.innerHTML = `<input type="text" maxlength="12" value="${escA(x.name)}" aria-label="Name" autocomplete="off" spellcheck="false" enterkeyhint="done">`;
+    const inp = box.querySelector('input'); inp.focus(); inp.select();
+    let done = false;
+    const finish = ok => {
+      if (done) return; done = true;
+      const name = boxName(inp.value);
+      if (ok && name && name !== x.name) { x.name = name; x.updated = Date.now(); saveLib(); }
+      renderLib();
+    };
+    inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); finish(true); } else if (e.key === 'Escape') { e.stopPropagation(); finish(false); } });
+    inp.addEventListener('blur', () => finish(true));
+    inp.addEventListener('click', e => e.stopPropagation());
+  }
+  function deleteItem(id) {
+    const x = findItem(id); if (!x) return;
+    Object.keys(x).forEach(k => { if (k !== 'id') delete x[k]; });
+    x.deleted = true; x.updated = Date.now();
+    if (st.libId === id) { st.libId = null; saveCurrent(); }
+    saveLib(); renderLib(); toast('Deleted');
+  }
+  let delT;
+  $('libList').addEventListener('click', e => {
+    const b = e.target.closest('[data-act]'), li = e.target.closest('.li'); if (!b || !li) return;
+    const id = li.dataset.id, act = b.dataset.act;
+    if (act === 'load') loadItem(id);
+    else if (act === 'ren') startRename(li);
+    else if (act === 'box') { const x = findItem(id); if (x) sendToBox([x]); }
+    else if (act === 'del') {
+      // Deux appuis : le 1er demande confirmation
+      if (b.classList.contains('confirm')) { clearTimeout(delT); deleteItem(id); return; }
+      $('libList').querySelectorAll('.ico.confirm').forEach(x => { x.classList.remove('confirm'); x.innerHTML = ICO.del; });
+      b.classList.add('confirm'); b.textContent = 'Delete?';
+      clearTimeout(delT); delT = setTimeout(() => { b.classList.remove('confirm'); b.innerHTML = ICO.del; }, 3000);
+    }
+  });
+  $('libBtn').onclick = openLib;
+
+  // ---------- Échange avec le boîtier ----------
+  // Le boîtier se branche en USB et apparaît comme une petite clé : Vamp dépose les suites dans son dossier IMPORT
+  // (format FORMAT_SUITES.md) et lit les fichiers .mid qu'il y trouve pour les charger.
+  // Ordinateur (Chrome, Edge) : on choisit une fois le disque du boîtier, Vamp écrit et lit directement dedans.
+  // iPhone et autres navigateurs : menu de partage (« Enregistrer dans Fichiers » → boîtier → IMPORT) et sélecteur de fichiers.
+  const canFolder = () => typeof window.showDirectoryPicker === 'function';
+  function idb(mode, fn) {
+    return new Promise((res, rej) => {
+      const r = indexedDB.open('vamp', 1);
+      r.onupgradeneeded = () => r.result.createObjectStore('kv');
+      r.onerror = () => rej(r.error);
+      r.onsuccess = () => {
+        try { const tx = r.result.transaction('kv', mode), q = fn(tx.objectStore('kv')); tx.oncomplete = () => res(q && q.result); tx.onerror = tx.onabort = () => rej(tx.error); }
+        catch (e) { rej(e); }
+      };
+    });
+  }
+  let folderName = '';
+  async function boxFolder(pick) {
+    let h = null;
+    if (!pick) { try { h = await idb('readonly', x => x.get('box')); } catch (e) {} }
+    if (h) {
+      try {
+        let perm = await h.queryPermission({ mode: 'readwrite' });
+        if (perm === 'prompt') perm = await h.requestPermission({ mode: 'readwrite' });
+        if (perm === 'granted') { folderName = h.name; return h; }
+      } catch (e) {}
+    }
+    h = await window.showDirectoryPicker({ id: 'vamp-box', mode: 'readwrite' });
+    try { await idb('readwrite', x => x.put(h, 'box')); } catch (e) {}
+    folderName = h.name; renderFolder();
+    return h;
+  }
+  function renderFolder() {
+    const el = $('libFolder');
+    el.innerHTML = canFolder()
+      ? (folderName ? `Controller folder: <b>${esc(folderName)}</b> · <button class="linkish" type="button" id="folderChange">Change</button> · ` : '') + `<button class="linkish" type="button" id="openFiles">Open .mid files</button>`
+      : 'On iPhone, the controller shows up in the Files app. You can also open any .mid file.';
+  }
+  $('libFolder').addEventListener('click', e => {
+    if (e.target.id === 'openFiles') $('fileIn').click();
+    if (e.target.id === 'folderChange') boxFolder(true).then(renderFolder).catch(() => {});
+  });
+  // Noms de fichiers : le nom de la suite, sans doublon dans un même envoi
+  function boxFiles(suites) {
+    const used = {};
+    return suites.map(x => {
+      const base = safeFile(x.name) || 'Vamp', n = used[base.toLowerCase()] = (used[base.toLowerCase()] || 0) + 1;
+      return { name: base + (n > 1 ? '-' + n : '') + '.mid', bytes: buildMidi(x) };
+    });
+  }
+  async function sendToBox(suites) {
+    if (!suites.length) return;
+    const files = boxFiles(suites);
+    if (canFolder()) {
+      try {
+        const root = await boxFolder();
+        const dir = /^import$/i.test(root.name) ? root : await root.getDirectoryHandle('IMPORT', { create: true });
+        for (const f of files) { const fh = await dir.getFileHandle(f.name, { create: true }), w = await fh.createWritable(); await w.write(f.bytes); await w.close(); }
+        toast(files.length > 1 ? `${files.length} progressions sent to the controller` : `Sent to the controller (${files[0].name})`, 3000);
+      } catch (e) { if (!e || e.name !== 'AbortError') toast('Could not write to the controller: choose its folder again', 3500); }
+      return;
+    }
+    const r = await shareFiles(files, files.length > 1 ? 'Vamp progressions' : files[0].name);
+    if (r === 'download') toast('Copy the file to the IMPORT folder of the controller', 3500);
+  }
+  $('libSendAll').onclick = () => sendToBox(liveItems());
+  async function loadFromBox() {
+    if (!canFolder()) { $('fileIn').click(); return; }
+    try {
+      const root = await boxFolder(), files = [];
+      // Les .mid du dossier choisi, et ceux d'un niveau de sous-dossiers (sauf IMPORT, où Vamp dépose les siens)
+      const scan = async (dir, depth) => {
+        for await (const [name, h] of dir.entries()) {
+          if (files.length >= 200) return;
+          if (h.kind === 'file' && /\.midi?$/i.test(name) && !name.startsWith('.')) files.push(await h.getFile());
+          else if (h.kind === 'directory' && depth === 0 && !/^import$/i.test(name) && !name.startsWith('.')) await scan(h, 1);
+        }
+      };
+      await scan(root, 0);
+      if (!files.length) { toast('No .mid file in this folder', 3000); return; }
+      importFiles(files);
+    } catch (e) { if (!e || e.name !== 'AbortError') toast('Could not read the controller', 3000); }
+  }
+  $('libImport').onclick = loadFromBox;
+  $('fileIn').addEventListener('change', e => { const f = [...e.target.files]; e.target.value = ''; if (f.length) importFiles(f); });
+  // Fichiers .mid → bibliothèque (une suite déjà présente, aux mêmes notes, n'est pas ajoutée deux fois)
+  async function importFiles(list) {
+    const added = []; let bad = 0, dup = 0, cut = 0;
+    const known = new Set(liveItems().map(itemSig));
+    for (const f of list.slice(0, 200)) {
+      try {
+        if (f.size > 256 * 1024) throw new Error('big');
+        const file = parseMidi(await f.arrayBuffer()), r = recognize(file, f.name), sig = itemSig(r);
+        if (file.cut) cut++;
+        if (known.has(sig)) { dup++; continue; }
+        known.add(sig); added.push(r);
+      } catch (e) { bad++; }
+    }
+    const now = Date.now();
+    const items = added.map((r, i) => Object.assign({ id: newId() + i, created: now, updated: now + i }, r));
+    if (items.length) { lib.items.push(...items); saveLib(); }
+    const parts = [];
+    if (items.length) parts.push(`${items.length} progression${items.length > 1 ? 's' : ''} added`);
+    if (dup) parts.push(`${dup} already in the library`);
+    if (bad) parts.push(`${bad} file${bad > 1 ? 's' : ''} not readable`);
+    if (cut) parts.push('only the first 12 chords kept');
+    toast(parts.join(' · ') || 'Nothing to add', 3500);
+    if (sheetOpen('libSheet')) renderLib();
+    else if (items.length === 1) loadItem(items[0].id);
+    else if (items.length) openLib();
+  }
+  // Glisser des fichiers .mid sur la page (ordinateur)
+  document.addEventListener('dragover', e => { if (e.dataTransfer && [...e.dataTransfer.types].includes('Files')) e.preventDefault(); });
+  document.addEventListener('drop', e => {
+    const fs = [...((e.dataTransfer && e.dataTransfer.files) || [])].filter(f => /\.midi?$/i.test(f.name));
+    if (fs.length) { e.preventDefault(); importFiles(fs); }
+  });
+
+  // ---------- Synchro (branchée plus bas) ----------
+  let syncSoon = () => {}, syncNow = () => {}, renderAccount = () => { $('account').innerHTML = '<span class="acc-dot"></span><span class="acc-txt">Saved on this device.</span>'; };
 
   let toastT;
   function toast(msg, ms = 2200) { const t = $('toast'); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, ms); }
@@ -1268,7 +1888,7 @@ body { margin: 0; -webkit-text-size-adjust: 100%; }
     if (locks.every(Boolean)) { toast('Chords 1 to 4 are kept: unlock one to generate'); return; }
     const p = generate(st.style, st.mode, st.prog, locks, recentList());
     if (!p) { toast('No other progression fits the kept chords'); return; }
-    releaseAll(); pushHistory(); sel = fresh = null; setProg(p); st.locks = locks.map(Boolean); remember(p); renderPads(); showChord(null);
+    releaseAll(); pushHistory(); sel = fresh = null; setProg(p); st.locks = locks.map(Boolean); st.libId = null; remember(p); renderPads(); showChord(null);
   };
   $('back').onclick = goBack;
   $('editBtn').onclick = () => {
@@ -1277,7 +1897,6 @@ body { margin: 0; -webkit-text-size-adjust: 100%; }
     if (editing) { const y = $('editBtn').getBoundingClientRect().top + window.scrollY - 10; if (y > window.scrollY) window.scrollTo({ top: y, behavior: 'smooth' }); }
   };
   $('editbar').addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b && !b.disabled) editAction(b.dataset.act); });
-  $('share').onclick = shareMidi;
   $('nota').addEventListener('click', e => {
     const b = e.target.closest('[data-fr]'); if (!b) return;
     st.fr = b.dataset.fr === '1'; savePrefs(); renderAll();
