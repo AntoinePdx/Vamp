@@ -225,10 +225,16 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 .pad.locked::after { content: ""; position: absolute; top: 9px; right: 9px; width: 12px; height: 12px; background: currentColor; opacity: .85;
   -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M7 11V8a5 5 0 0 1 10 0v3h1a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-8a1 1 0 0 1 1-1h1zm2 0h6V8a3 3 0 0 0-6 0v3z'/%3E%3C/svg%3E") center / contain no-repeat;
           mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M7 11V8a5 5 0 0 1 10 0v3h1a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-8a1 1 0 0 1 1-1h1zm2 0h6V8a3 3 0 0 0-6 0v3z'/%3E%3C/svg%3E") center / contain no-repeat; }
-.locks { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 8px; }
-.locks button { display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-width: 0; border: 1px solid var(--line); background: var(--surface); color: var(--muted); border-radius: 8px; padding: 7px 0; font-size: 0.74rem; font-weight: 500; cursor: pointer; }
-.locks button svg { width: 13px; height: 13px; flex: none; }
-.locks button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
+.editbar { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 8px; }
+.editbar button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 0; border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 8px; padding: 8px 0; font-size: 0.8rem; font-weight: 500; cursor: pointer; }
+.editbar button svg { width: 14px; height: 14px; flex: none; }
+.editbar button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
+.editbar button:disabled { color: #c3c5cc; cursor: default; }
+/* Plus de 4 accords : pads plus bas, 4 par rangée */
+.pads.suite.many .pad { min-height: 72px; padding: 8px 9px; }
+.pads.suite.many .pad .ch { font-size: clamp(0.8rem, 3.9vw, 1rem); }
+.pads.suite.many .pad.long .ch { font-size: clamp(0.72rem, 3.2vw, 0.86rem); }
+.pads.suite.many .pad .rn { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 .update { position: fixed; left: 50%; top: calc(10px + env(safe-area-inset-top, 0px)); transform: translateX(-50%); z-index: 45; max-width: calc(100% - 32px); border: 0; border-radius: 999px; padding: 10px 16px; background: var(--accent); color: #fff; font-size: 0.86rem; white-space: nowrap; box-shadow: 0 8px 24px rgba(47, 79, 216, .3); cursor: pointer; }
 .toast { position: fixed; left: 50%; bottom: calc(96px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); max-width: calc(100% - 32px); background: var(--ink); color: var(--bg); font-size: 0.86rem; padding: 9px 14px; border-radius: var(--radius-btn); z-index: 40; text-align: center; }
@@ -277,7 +283,7 @@ body { margin: 0; -webkit-text-size-adjust: 100%; }
 
   <section aria-label="Suggested progression" id="suiteSec">
     <div class="pads suite" id="suite"></div>
-    <div class="locks" id="locks" role="group" aria-label="Keep chords when generating" hidden></div>
+    <div class="editbar" id="editbar" role="group" aria-label="Edit the progression" hidden></div>
   </section>
 
   <section>
@@ -797,20 +803,25 @@ body { margin: 0; -webkit-text-size-adjust: 100%; }
     if (!prev) return cands.reduce((best, v) => (Math.abs(mean(v) - CENTER) + muddy(v) < Math.abs(mean(best) - CENTER) + muddy(best) ? v : best));
     return cands.reduce((best, v) => (moveCost(prev, v) < moveCost(prev, best) ? v : best));
   }
-  // Voicings enchaînés de la suite (en boucle : le 1er accord est recalé sur le 4e), puis les autres accords
-  function voiceSuite(prog) {
-    const cs = prog.map(t => info(t));
+  // Voicings enchaînés de la suite (en boucle : le 1er accord est recalé sur le dernier), puis les autres accords
+  function voiceSuite(prog, key = st.key, mode = st.mode) {
+    const cs = prog.map(t => info(t, key, mode));
     let vs = []; let prev = null;
     cs.forEach(c => { prev = voiceAfter(prev, c); vs.push(prev); });
     const first = voiceAfter(vs[vs.length - 1], cs[0]);
     if (Math.abs(mean(first) - CENTER) < 5) { vs = []; prev = first; vs.push(first); cs.slice(1).forEach(c => { prev = voiceAfter(prev, c); vs.push(prev); }); }
     return vs;
   }
+  // Notes de chaque accord d'une suite : un accord répété garde le voicing de sa 1re apparition (comme sur les pads)
+  function suiteVoicings(prog, key = st.key, mode = st.mode) {
+    const vs = voiceSuite(prog, key, mode), first = {};
+    return prog.map((t, i) => (first[t] ||= vs[i]));
+  }
   let voicing = {};
   function computeVoicings() {
     voicing = {};
-    const vs = voiceSuite(st.prog);
-    st.prog.forEach((t, i) => { if (!voicing[t]) voicing[t] = vs[i]; });
+    const vs = suiteVoicings(st.prog);
+    st.prog.forEach((t, i) => { voicing[t] = vs[i]; });
     const ref = vs[0];
     st.others.forEach(t => { if (!voicing[t]) voicing[t] = voiceAfter(ref, info(t)); });
   }
@@ -844,6 +855,7 @@ body { margin: 0; -webkit-text-size-adjust: 100%; }
   function renderPads() {
     computeVoicings();
     $('suite').innerHTML = st.prog.map((t, i) => padHTML(t, i + 1, i)).join('');
+    $('suite').classList.toggle('many', st.prog.length > 4);
     $('pads').innerHTML = st.others.map((t, j) => padHTML(t, 0, j)).join('');
     renderEdit(); saveCurrent();
   }
@@ -879,7 +891,7 @@ body { margin: 0; -webkit-text-size-adjust: 100%; }
   function restoreCurrent() {
     try {
       const c = JSON.parse(localStorage.getItem(CUR_KEY) || 'null');
-      if (!c || c.style !== st.style || c.mode !== st.mode || !Array.isArray(c.prog) || c.prog.length !== 4 || !c.prog.every(validTok)) return false;
+      if (!c || c.style !== st.style || c.mode !== st.mode || !Array.isArray(c.prog) || !c.prog.length || c.prog.length > MAX_CHORDS || !c.prog.every(validTok)) return false;
       setProg(c.prog); st.locks = c.prog.map((_, i) => !!(Array.isArray(c.locks) && c.locks[i]));
       return true;
     } catch (e) { return false; }
@@ -888,16 +900,17 @@ body { margin: 0; -webkit-text-size-adjust: 100%; }
   // ---------- Retour arrière : historique des suites, en mémoire seulement ----------
   const past = [];
   function pushHistory() {
-    past.push({ style: st.style, mode: st.mode, prog: st.prog.slice(), others: st.others.slice(), locks: st.locks.slice() });
+    past.push({ style: st.style, mode: st.mode, key: st.key, prog: st.prog.slice(), others: st.others.slice(), locks: st.locks.slice() });
     if (past.length > 50) past.shift();
     $('back').disabled = false;
   }
   function goBack() {
     const h = past.pop(); if (!h) return;
     releaseAll();
-    const changed = h.style !== st.style || h.mode !== st.mode;
-    Object.assign(st, { style: h.style, mode: h.mode, prog: h.prog, others: h.others, locks: h.locks });
-    if (changed) { sel = null; savePrefs(); renderSelectors(); }
+    const changed = h.style !== st.style || h.mode !== st.mode || h.key !== st.key;
+    Object.assign(st, { style: h.style, mode: h.mode, key: h.key, prog: h.prog, others: h.others, locks: h.locks });
+    sel = null; fresh = null;
+    if (changed) { savePrefs(); renderSelectors(); }
     renderPads(); showChord(null);
     $('back').disabled = !past.length;
   }
@@ -906,30 +919,60 @@ body { margin: 0; -webkit-text-size-adjust: 100%; }
   const recentList = () => (recentMap[st.style + '|' + st.mode] ||= []);
   function remember(p) { const r = recentList(); r.push(p.slice()); if (r.length > 12) r.shift(); }
 
-  // ---------- Mode Edit : échanger un accord de la suite, verrouiller des accords ----------
-  let editing = false, sel = null;
+  // ---------- Mode Edit : échanger, ajouter, retirer un accord de la suite, verrouiller des accords ----------
+  // On touche un accord de la suite (il est entouré), puis un accord du dessous : les deux s'échangent.
+  // Add ajoute une place après l'accord choisi (copie de cet accord) : l'accord du dessous touché ensuite la remplit.
+  const MAX_CHORDS = 12;
+  let editing = false, sel = null, fresh = null;
   const LOCK_ICO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3h1a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-8a1 1 0 0 1 1-1h1zm2 0h6V8a3 3 0 0 0-6 0v3z" fill="currentColor"/></svg>';
+  const ADD_ICO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
+  const DEL_ICO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
   function renderEdit() {
     document.querySelector('.app').classList.toggle('editing', editing);
     $('editBtn').setAttribute('aria-pressed', String(editing));
     $('editLabel').textContent = editing ? 'Done' : 'Edit';
-    $('suite').querySelectorAll('.pad').forEach((p, i) => { p.classList.toggle('sel', editing && sel === i); p.classList.toggle('locked', st.locks[i]); });
-    const L = $('locks'); L.hidden = !editing;
-    if (editing) L.innerHTML = st.locks.map((on, i) => `<button type="button" data-lock="${i}" aria-pressed="${on}" aria-label="Keep chord ${i + 1} when generating">${LOCK_ICO}${on ? 'Kept' : 'Keep'}</button>`).join('');
+    $('suite').querySelectorAll('.pad').forEach((p, i) => { p.classList.toggle('sel', editing && sel === i); p.classList.toggle('locked', !!st.locks[i]); });
+    const E = $('editbar'); E.hidden = !editing;
+    if (editing) {
+      const on = sel !== null && !!st.locks[sel], n = st.prog.length;
+      E.innerHTML = `<button type="button" data-act="keep" aria-pressed="${on}" ${sel === null || sel > 3 ? 'disabled' : ''} title="Keep this chord when generating">${LOCK_ICO}${on ? 'Kept' : 'Keep'}</button>`
+        + `<button type="button" data-act="add" ${n >= MAX_CHORDS ? 'disabled' : ''} title="Add a chord">${ADD_ICO}Add</button>`
+        + `<button type="button" data-act="del" ${sel === null || n <= 1 ? 'disabled' : ''} title="Remove this chord">${DEL_ICO}Remove</button>`;
+    }
     $('moreLabel').textContent = !editing ? 'More chords in this style'
-      : sel === null ? 'Tap a chord of the progression, then one below to swap'
+      : sel === null ? 'Tap a chord of the progression to change it'
       : `Tap a chord below to put it in place of ${sel + 1}`;
   }
-  function selectSlot(i) { sel = i; renderEdit(); }
-  // Échange : l'accord touché prend la place choisie dans la suite, l'ancien prend sa place en dessous
+  function selectSlot(i) { sel = i; if (fresh !== i) fresh = null; renderEdit(); }
+  // Échange : l'accord touché prend la place choisie dans la suite, l'ancien prend sa place en dessous.
+  // Une place qui vient d'être ajoutée est simplement remplie (pas de doublon en dessous).
   function swapWith(pad) {
     if (!editing || pad.dataset.oi == null) return;
-    if (sel === null) { toast('First tap 1, 2, 3 or 4'); return; }
+    if (sel === null) { toast('First tap a chord of the progression'); return; }
     const j = +pad.dataset.oi, tok = st.others[j];
     if (tok === st.prog[sel]) return;
     releaseAll(); pushHistory();
-    st.others[j] = st.prog[sel]; st.prog[sel] = tok;
+    if (fresh === sel) fresh = null; else st.others[j] = st.prog[sel];
+    st.prog[sel] = tok;
     renderPads();
+  }
+  function editAction(act) {
+    const n = st.prog.length;
+    if (act === 'keep') { if (sel === null || sel > 3) return; st.locks[sel] = !st.locks[sel]; renderEdit(); saveCurrent(); return; }
+    releaseAll();
+    if (act === 'add') {
+      if (n >= MAX_CHORDS) return;
+      pushHistory();
+      const at = sel === null ? n : sel + 1;
+      st.prog.splice(at, 0, st.prog[at - 1]); st.locks.splice(at, 0, false);
+      sel = fresh = at;
+    } else if (act === 'del') {
+      if (sel === null || n <= 1) return;
+      pushHistory();
+      st.prog.splice(sel, 1); st.locks.splice(sel, 1);
+      sel = fresh = null;
+    }
+    renderPads(); showChord(null);
   }
 
   // ---------- Son : 3 curseurs ----------
@@ -1168,11 +1211,11 @@ body { margin: 0; -webkit-text-size-adjust: 100%; }
     const t0 = [{ tick: 0, order: 0, data: [0xff, 0x51, 3, (us>>16)&255, (us>>8)&255, us&255] }, { tick: 0, order: 0, data: [0xff, 0x58, 4, 4, 2, 24, 8] }];
     const n1 = asciiBytes('Accords'), n2 = asciiBytes('Basse');
     const ce = [{ tick: 0, order: 0, data: [0xff, 0x03, n1.length, ...n1] }], be = [{ tick: 0, order: 0, data: [0xff, 0x03, n2.length, ...n2] }];
-    const vs = voiceSuite(st.prog);
+    const vs = suiteVoicings(st.prog);
     st.prog.forEach((tok, bar) => {
       const c = info(tok), on = bar * 4 * PPQ, off = on + 4 * PPQ - 20;
       // Exactement le voicing qu'on entend sur le pad (un accord répété garde le même voicing)
-      (voicing[tok] || vs[bar]).forEach(m => { ce.push({ tick: on, order: 2, data: [0x90, m, 80] }); ce.push({ tick: off, order: 1, data: [0x80, m, 0] }); });
+      vs[bar].forEach(m => { ce.push({ tick: on, order: 2, data: [0x90, m, 80] }); ce.push({ tick: off, order: 1, data: [0x80, m, 0] }); });
       be.push({ tick: on, order: 2, data: [0x91, c.bass, 95] }); be.push({ tick: off, order: 1, data: [0x81, c.bass, 0] });
     });
     const head = [0x4d,0x54,0x68,0x64, 0,0,0,6, 0,1, 0,3, (PPQ>>8)&255, PPQ&255];
@@ -1205,7 +1248,7 @@ body { margin: 0; -webkit-text-size-adjust: 100%; }
   // ---------- Événements ----------
   $('styles').addEventListener('click', e => {
     const b = e.target.closest('[data-s]'); if (!b || b.dataset.s === st.style) return;
-    releaseAll(); pushHistory(); sel = null; st.style = b.dataset.s; st.mode = DEFAULT_MODE[st.style]; firstProg(); savePrefs(); renderSelectors(); renderPads(); showChord(null);
+    releaseAll(); pushHistory(); sel = fresh = null; st.style = b.dataset.s; st.mode = DEFAULT_MODE[st.style]; firstProg(); savePrefs(); renderSelectors(); renderPads(); showChord(null);
   });
   $('keys').addEventListener('click', e => {
     const b = e.target.closest('[data-k]'); if (!b) return;
@@ -1213,7 +1256,7 @@ body { margin: 0; -webkit-text-size-adjust: 100%; }
   });
   $('modes').addEventListener('click', e => {
     const b = e.target.closest('[data-mode]'); if (!b || b.dataset.mode === st.mode) return;
-    releaseAll(); pushHistory(); sel = null; st.mode = b.dataset.mode; firstProg(); savePrefs(); renderSelectors(); renderPads(); showChord(null);
+    releaseAll(); pushHistory(); sel = fresh = null; st.mode = b.dataset.mode; firstProg(); savePrefs(); renderSelectors(); renderPads(); showChord(null);
   });
   $('sound').addEventListener('change', e => {
     if (e.target.id !== 'snd') return;
@@ -1221,22 +1264,19 @@ body { margin: 0; -webkit-text-size-adjust: 100%; }
   });
   // Generate : nouvelle suite du style, en gardant les accords verrouillés à leur place
   $('gen').onclick = () => {
-    const locks = st.locks.map((on, i) => on ? st.prog[i] : null);
-    if (locks.every(Boolean)) { toast('All 4 chords are kept: unlock one to generate'); return; }
+    const locks = [0, 1, 2, 3].map(i => st.locks[i] && st.prog[i] ? st.prog[i] : null);
+    if (locks.every(Boolean)) { toast('Chords 1 to 4 are kept: unlock one to generate'); return; }
     const p = generate(st.style, st.mode, st.prog, locks, recentList());
     if (!p) { toast('No other progression fits the kept chords'); return; }
-    releaseAll(); pushHistory(); setProg(p); remember(p); renderPads(); showChord(null);
+    releaseAll(); pushHistory(); sel = fresh = null; setProg(p); st.locks = locks.map(Boolean); remember(p); renderPads(); showChord(null);
   };
   $('back').onclick = goBack;
   $('editBtn').onclick = () => {
-    editing = !editing; sel = null; renderEdit();
+    editing = !editing; sel = fresh = null; renderEdit();
     // On amène le bouton, la suite et les accords du dessous à l'écran
     if (editing) { const y = $('editBtn').getBoundingClientRect().top + window.scrollY - 10; if (y > window.scrollY) window.scrollTo({ top: y, behavior: 'smooth' }); }
   };
-  $('locks').addEventListener('click', e => {
-    const b = e.target.closest('[data-lock]'); if (!b) return;
-    const i = +b.dataset.lock; st.locks[i] = !st.locks[i]; renderEdit();
-  });
+  $('editbar').addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b && !b.disabled) editAction(b.dataset.act); });
   $('share').onclick = shareMidi;
   $('nota').addEventListener('click', e => {
     const b = e.target.closest('[data-fr]'); if (!b) return;
