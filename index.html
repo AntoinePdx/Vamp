@@ -198,9 +198,9 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 @media (prefers-reduced-motion: reduce) { .collapse, .chev { transition: none; } }
 
 /* 10 styles : deux rangées de 5 */
-.styles { grid-template-columns: repeat(5, minmax(0, 1fr)); row-gap: 2px; }
-.styles button { font-size: 0.82rem; padding: 8px 0; }
-@media (max-width: 359px) { .styles button { font-size: 0.7rem; } }
+.styles { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 2px; }
+.styles button { font-size: 0.85rem; padding: 8px 0; }
+@media (max-width: 359px) { .styles button { font-size: 0.78rem; } }
 
 /* Colonne de droite : tuiles son, puis le bouton Edit en bas, juste au-dessus des pads de la suite */
 .now-side { display: flex; flex-direction: column; justify-content: space-between; align-self: stretch; gap: 8px; }
@@ -570,6 +570,7 @@ body { margin: 0; -webkit-text-size-adjust: 100%; }
   };
   // Suites par style et par mode. Notation : degré:couleur, @degré = basse différente (accord sur basse).
   // Les 12 « autres accords » sont déduits des suites du style (les plus fréquents), triés par degré.
+  // R&B et Neo-soul reprennent aussi les tournures gospel (basse qui monte I/III–IV–♯iv°, I7/III, lamento i–i/♭VII).
   const STYLES = {
     rnb:{name:'R&B', bpm:72,
       maj:{ progs:[
@@ -581,7 +582,11 @@ body { margin: 0; -webkit-text-size-adjust: 100%; }
         'I:maj9 bVII:9 IV:maj9 iv:m6',
         'ii:m9 iii:m7 IV:maj9 V:9sus4',
         'vi:m9 IV:maj7#11 I:maj9 V:9sus4',
-        'IV:maj9 V:13 iii:m7 vi:m9'] },
+        'IV:maj9 V:13 iii:m7 vi:m9',
+        'I:maj9 I:7@III IV:maj9 #iv:dim',
+        'I:maj9@III IV:maj9 #iv:dim V:9sus4',
+        'I:maj9 IV:9 I:maj9@V V:13',
+        'IV:maj9 V:7@IV iii:m7 vi:m9'] },
       min:{ progs:[
         'i:m9 iv:m9 bVII:13 bIII:maj9',
         'i:m11 bVI:maj7 bIII:maj9 bVII:9sus4',
@@ -591,7 +596,10 @@ body { margin: 0; -webkit-text-size-adjust: 100%; }
         'iv:m9 v:m7 bVI:maj9 bVII:9sus4',
         'bVI:maj7#11 bVII:9sus4 i:m9 i:m9',
         'i:m9 bIII:maj9 iv:m9 V:7b9',
-        'i:m11 iv:m9 bVI:maj9@bVII bIII:maj9'] }},
+        'i:m11 iv:m9 bVI:maj9@bVII bIII:maj9',
+        'i:m9 i:m7@bVII bVI:maj7 V:7#9',
+        'iv:m9 V:7#9 i:m9 bVI:maj7',
+        'bVI:maj9 bVII:13 i:m9 V:7#9'] }},
     neosoul:{name:'Neo-soul', bpm:84,
       maj:{ progs:[
         'ii:m9 V:13 I:maj9 vi:m9',
@@ -602,7 +610,11 @@ body { margin: 0; -webkit-text-size-adjust: 100%; }
         'vi:m9 ii:m9 IV:maj9 III:7#9',
         'I:maj9 bVII:13 IV:maj9 iv:m6',
         'IV:maj9 bVII:9 iii:m7 VI:7b9',
-        'ii:m11 bII:maj7#11 I:maj9 I:69'] },
+        'ii:m11 bII:maj7#11 I:maj9 I:69',
+        'ii:m9 V:13 I:maj9 VI:7#9',
+        'IV:maj9 vii:m7b5 III:7b9 vi:m9',
+        'I:maj9 III:7#9 IV:maj9 iv:m6',
+        'ii:m9 ii:m9@V I:maj9 vi:m9'] },
       min:{ progs:[
         'i:m9 iv:m9 v:m7 bVI:maj9',
         'i:m11 bIII:maj9 bVI:maj9 bVII:13',
@@ -612,7 +624,11 @@ body { margin: 0; -webkit-text-size-adjust: 100%; }
         'i:m11 IV:9 i:m11 IV:9',
         'i:m9 bVII:69 iv:m9 bVI:maj9',
         'iv:m9 bVII:13 bIII:maj9 bVI:maj7#11',
-        'i:m9 iv:m9 bII:maj7#11 V:7#9'] }},
+        'i:m9 iv:m9 bII:maj7#11 V:7#9',
+        'i:m9 i:m7@bVII vi:m7b5 V:7b9',
+        'iv:m9 iv:m9@bVII bIII:maj9 bVI:maj7',
+        'i:m9 bVI:maj9 iv:m9 V:7#9',
+        'ii:m7b5 V:7#9 i:m9 IV:9'] }},
     disco:{name:'Disco', bpm:118,
       maj:{ progs:[
         'vi:m7 ii:m7 V:9 I:maj7',
@@ -663,25 +679,6 @@ body { margin: 0; -webkit-text-size-adjust: 100%; }
         'bVI:maj7 bVII:69 i:m9 i:m9',
         'i:m9 iv:m9 bVII:13 bIII:maj9',
         'iv:m9 bVII:13 bIII:maj9 bVI:maj7#11'] }},
-    // Gospel : basse qui monte (I/III, IV, ♯iv°), I7/III vers IV, IV7 bluesy, ii/V, lamento en mineur.
-    gospel:{name:'Gospel', bpm:76,
-      maj:{ progs:[
-        'I:maj9 I:7@III IV:maj9 #iv:dim',
-        'I:maj9@III IV:maj9 #iv:dim V:9sus4',
-        'ii:m9 V:13 I:maj9 VI:7#9',
-        'IV:maj9 vii:m7b5 III:7b9 vi:m9',
-        'I:maj9 IV:9 I:maj9@V V:13',
-        'IV:maj9 V:7@IV iii:m7 vi:m9',
-        'I:maj9 III:7#9 IV:maj9 iv:m6',
-        'ii:m9 ii:m9@V I:maj9 vi:m9'] },
-      min:{ progs:[
-        'i:m9 i:m7@bVII bVI:maj7 V:7#9',
-        'i:m9 i:m7@bVII vi:m7b5 V:7b9',
-        'iv:m9 V:7#9 i:m9 bVI:maj7',
-        'iv:m9 iv:m9@bVII bIII:maj9 bVI:maj7',
-        'bVI:maj9 bVII:13 i:m9 V:7#9',
-        'i:m9 bVI:maj9 iv:m9 V:7#9',
-        'ii:m7b5 V:7#9 i:m9 IV:9'] }},
     // Jazz : ii–V–I, turnarounds (I–VI7–ii–V, iii–VI7–ii–V), substitutions tritoniques (♭II7), backdoor (iv–♭VII7).
     jazz:{name:'Jazz', bpm:132,
       maj:{ progs:[
@@ -722,72 +719,18 @@ body { margin: 0; -webkit-text-size-adjust: 100%; }
         'ii:m7b5 V:7b9 i:m6 bVI:maj7',
         'i:m6 i:m7@bVII vi:m7b5 bVI:maj7',
         'i:m6 iv:m7 bVII:9 bIII:maj7',
-        'iv:m7 V:7b9 i:m7 bVI:maj7'] }},
-    // Amapiano : boucles de piano jazzy, m9 / m11 / maj9, peu d'accords altérés.
-    amapiano:{name:'Amapiano', bpm:112,
-      maj:{ progs:[
-        'I:maj9 iii:m7 vi:m9 IV:maj9',
-        'vi:m11 ii:m9 V:13 I:maj9',
-        'IV:maj9 iii:m7 vi:m11 V:9sus4',
-        'ii:m11 V:9sus4 iii:m7 vi:m9',
-        'I:69 IV:maj7#11 iii:m7 vi:m9',
-        'IV:maj9 V:9sus4 vi:m11 vi:m11',
-        'ii:m9 iii:m7 vi:m11 IV:maj9'] },
-      min:{ progs:[
-        'i:m9 iv:m11 bVII:13 bIII:maj9',
-        'i:m11 bVI:maj9 iv:m9 v:m7',
-        'i:m9 v:m7 bVI:maj7 iv:m9',
-        'iv:m9 i:m9 v:m7 bVI:maj9',
-        'i:m11 bIII:maj9 bVII:9sus4 iv:m9',
-        'bVI:maj9 bVII:69 i:m11 i:m11',
-        'i:m11 iv:m9 i:m11 v:m7'] }},
-    // City pop : « royal road » (IV–V–iii–vi), « Just the two of us » (IVmaj7–III7–vi–I7), cycle IV–viiø–III7–vi.
-    citypop:{name:'City pop', bpm:108,
-      maj:{ progs:[
-        'IV:maj7 V:7@IV iii:m7 vi:m7',
-        'IV:maj7 III:7 vi:m7 I:9',
-        'IV:maj7 vii:m7b5 III:7b9 vi:m7',
-        'iii:m7 VI:7b9 ii:m7 V:13',
-        'ii:m7 V:13 iii:m7 vi:m7',
-        'IV:maj7 iii:m7 VI:7b9 ii:m9',
-        'vi:m7 II:9 V:13 I:maj7'] },
-      min:{ progs:[
-        'bVI:maj9 V:7b9 i:m9 bIII:9',
-        'bVI:maj7 bVII:9 v:m7 i:m9',
-        'i:m9 bVI:maj7 bVII:9 bIII:maj7',
-        'iv:m7 v:m7 bVI:maj7 bVII:13',
-        'iv:m9 V:7b9 i:m9 i:m7@bVII',
-        'bVI:maj7 iv:m7 v:m7 i:m9'] }},
-    // Lo-fi : accords de septième doux, ii–V–I, IV–iii–ii–I, I–I7–IV–iv.
-    lofi:{name:'Lo-fi', bpm:82,
-      maj:{ progs:[
-        'IV:maj7 iii:m7 ii:m9 I:maj7',
-        'ii:m9 V:9sus4 I:maj7 vi:m7',
-        'IV:maj9 III:7b9 vi:m9 I:9',
-        'I:maj7 iii:m7 IV:maj7 iv:m6',
-        'vi:m9 IV:maj7 ii:m9 V:9sus4',
-        'I:maj9 I:7 IV:maj7 iv:m7',
-        'iii:m7 vi:m9 ii:m9 V:13',
-        'IV:maj7 V:9sus4 iii:m7 vi:m9',
-        'I:add9 vi:m7 IV:maj9 V:9sus4'] },
-      min:{ progs:[
-        'i:m9 iv:m7 bVII:9sus4 bIII:maj7',
-        'i:m9 bVII:69 bVI:maj7 v:m7',
-        'bVI:maj9 bVII:9sus4 i:m9 v:m7',
-        'i:m11 iv:m9 bVI:maj7 V:7b9',
-        'iv:m9 bVII:13 bIII:maj7 bVI:maj7',
-        'i:m9 bIII:maj7 bVII:9sus4 iv:m9',
-        'ii:m7b5 V:7b9 i:m9 i:m9',
-        'bVI:maj7 iv:m9 i:m9 V:7b9',
-        'i:m9 v:m7 bVI:maj7 bVII:9sus4'] }}
+        'iv:m7 V:7b9 i:m7 bVI:maj7'] }}
   };
-  // Deux rangées de 5 : famille soul / jazz en haut, danse / pop en bas
-  const ORDER = ['rnb','neosoul','gospel','jazz','bossa','disco','house','amapiano','citypop','lofi'];
+  // Deux rangées de 3 : soul / jazz en haut, danse en bas
+  const ORDER = ['rnb','neosoul','jazz','bossa','disco','house'];
+  // Styles retirés : les réglages, la suite en cours, la bibliothèque et les .mid qui les citent passent au style le plus proche.
+  const OLD_STYLE = { gospel:'rnb', amapiano:'house', citypop:'disco', lofi:'neosoul' };
+  const styleId = x => STYLES[x] ? x : (OLD_STYLE[x] || x);
   const SHARP = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
   const FLAT  = ['C','Db','D','Eb','E','F','Gb','G','Ab','A','Bb','B'];
   const FR = {C:'Do',D:'Ré',E:'Mi',F:'Fa',G:'Sol',A:'La',B:'Si'};
   const ROMAN = {I:0,II:2,III:4,IV:5,V:7,VI:9,VII:11};
-  const DEFAULT_MODE = { rnb:'min', neosoul:'maj', disco:'maj', house:'min', gospel:'maj', jazz:'maj', bossa:'maj', amapiano:'min', citypop:'maj', lofi:'maj' };
+  const DEFAULT_MODE = { rnb:'min', neosoul:'maj', disco:'maj', house:'min', jazz:'maj', bossa:'maj' };
 
   // ---------- État ----------
   // Sons : oscillateurs [forme, désaccord, niveau, multiple de fréquence], enveloppe, filtre,
@@ -813,7 +756,7 @@ body { margin: 0; -webkit-text-size-adjust: 100%; }
   try {
     const s = JSON.parse(localStorage.getItem('atelier-accords-v3') || '{}');
     if (PRESETS[s.sound]) st.sound = s.sound;
-    if (STYLES[s.style]) st.style = s.style;
+    if (STYLES[styleId(s.style)]) st.style = styleId(s.style);
     if (s.mode === 'maj' || s.mode === 'min') st.mode = s.mode;
     if (Number.isInteger(s.key) && s.key >= 0 && s.key < 12) st.key = s.key;
     if (typeof s.fr === 'boolean') st.fr = s.fr;
@@ -1236,7 +1179,7 @@ body { margin: 0; -webkit-text-size-adjust: 100%; }
   function restoreCurrent() {
     try {
       const c = JSON.parse(localStorage.getItem(CUR_KEY) || 'null');
-      if (!c || c.style !== st.style || c.mode !== st.mode || !Array.isArray(c.prog) || !c.prog.length || c.prog.length > MAX_CHORDS || !c.prog.every(validTok)) return false;
+      if (!c || styleId(c.style) !== st.style || c.mode !== st.mode || !Array.isArray(c.prog) || !c.prog.length || c.prog.length > MAX_CHORDS || !c.prog.every(validTok)) return false;
       setProg(c.prog); st.locks = c.prog.map((_, i) => !!(Array.isArray(c.locks) && c.locks[i])); st.libId = typeof c.libId === 'string' ? c.libId : null;
       return true;
     } catch (e) { return false; }
@@ -1952,7 +1895,7 @@ body { margin: 0; -webkit-text-size-adjust: 100%; }
       const mk = markers.find(m => near(m.tick, g.tick));
       return { notes: ns, bass: bs.length ? Math.min(...bs) : null, marker: mk ? mk.txt.replace(/[^\x20-\x7e]/g, '').trim().slice(0, 16) : '' };
     });
-    return { name: name.replace(/[^\x20-\x7e]/g, '').trim(), chords, cut, keySig, style: STYLES[style] ? style : null };
+    return { name: name.replace(/[^\x20-\x7e]/g, '').trim(), chords, cut, keySig, style: STYLES[styleId(style)] ? styleId(style) : null };
   }
 
   // ---------- Reconnaître les accords d'un fichier ----------
@@ -2106,6 +2049,7 @@ body { margin: 0; -webkit-text-size-adjust: 100%; }
   function validItem(x) {
     if (!x || typeof x.id !== 'string' || !/^[a-z0-9-]{4,40}$/i.test(x.id) || !Number.isFinite(x.updated)) return false;
     if (x.deleted) return true;
+    if (OLD_STYLE[x.style]) x.style = OLD_STYLE[x.style];
     return typeof x.name === 'string' && x.name.length <= 12 && !!STYLES[x.style] && (x.mode === 'maj' || x.mode === 'min')
       && Number.isInteger(x.key) && x.key >= 0 && x.key < 12 && Array.isArray(x.toks) && x.toks.length >= 1 && x.toks.length <= MAX_CHORDS && x.toks.every(validTok);
   }
@@ -2124,8 +2068,8 @@ body { margin: 0; -webkit-text-size-adjust: 100%; }
   const suiteText = x => x.toks.map(t => info(t, x.key, x.mode).name).join(' · ');
   // Signature sonore d'une suite (notes et basses) : pour ne pas importer deux fois la même
   const itemSig = x => x.mode + x.key + '|' + x.toks.map(t => { const c = info(t, x.key, x.mode); return suiteVoicings([t], x.key, x.mode)[0].join('.') + '/' + c.bass; }).join(' ');
-  // Nom par défaut, 12 caractères au plus : « Neo D 3 », « Gospel F#m 2 »
-  const STYLE_ABBR = { rnb:'R&B', neosoul:'Neo', gospel:'Gospel', jazz:'Jazz', bossa:'Bossa', disco:'Disco', house:'House', amapiano:'Ama', citypop:'City', lofi:'Lofi' };
+  // Nom par défaut, 12 caractères au plus : « Neo D 3 », « Bossa F#m 2 »
+  const STYLE_ABBR = { rnb:'R&B', neosoul:'Neo', jazz:'Jazz', bossa:'Bossa', disco:'Disco', house:'House' };
   function defaultName(style = st.style, key = st.key, mode = st.mode) {
     const base = STYLE_ABBR[style] + ' ' + (keyFlat(key, mode) ? FLAT : SHARP)[key] + (mode === 'min' ? 'm' : '');
     const used = new Set(liveItems().map(x => x.name));
