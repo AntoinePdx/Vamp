@@ -41,4 +41,4 @@ Sans compte, tout reste sur l'appareil (bibliothèque comprise). Avec un compte 
 
 ## Mettre à jour
 
-Remplace les fichiers, puis change `VERSION` en haut de `sw.js` (par exemple `vamp-v18`).
+Remplace les fichiers, puis change `VERSION` en haut de `sw.js` (par exemple `vamp-v19`).
