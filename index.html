@@ -130,6 +130,14 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 .bar button { border: 0; border-radius: var(--radius-btn); padding: 14px 16px; font-size: 1rem; font-weight: 600; cursor: pointer; }
 .bar button:active { transform: scale(0.98); }
 #gen { flex: 1; background: var(--accent); color: #fff; }
+.gen-wrap { flex: 1; display: flex; min-width: 0; }
+.gen-wrap #gen { border-top-right-radius: 0 !important; border-bottom-right-radius: 0 !important; min-width: 0; padding-left: 8px; padding-right: 8px; }
+.bar #genN { flex: none; width: 40px; padding: 0; margin-left: 1px; background: var(--accent); color: #fff; border-top-left-radius: 0 !important; border-bottom-left-radius: 0 !important;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1; gap: 2px; }
+#genN b { font-size: 1.02rem; font-weight: 700; }
+#genN small { font-size: 0.58rem; font-weight: 500; opacity: .82; letter-spacing: .01em; }
+.bar #save { padding-left: 12px; padding-right: 13px; }
+@media (max-width: 359px) { .bar #save { padding-left: 11px; padding-right: 11px; } #save .share-ico { display: none; } .gen-wrap #gen { padding-left: 6px; padding-right: 6px; } }
 .share-ico { width: 18px; height: 18px; }
 .prow { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .prow .label { margin: 0; }
@@ -392,7 +400,7 @@ body.sheet-open { overflow: hidden; }
   .pads.suite .pad.sel:not(.held):hover { background: #3f5ee6; }
   .pad-more:hover { background: #e3e8fb; }
   .seg button:not([aria-pressed="true"]):hover { background: var(--bg); color: var(--ink); }
-  #gen:hover, .btn.primary:not(:disabled):hover { background: #2843c4; border-color: #2843c4; }
+  #gen:hover, #genN:hover, .btn.primary:not(:disabled):hover { background: #2843c4; border-color: #2843c4; }
   #save:hover, .hist button:not(:disabled):hover, .btn:not(.primary):not(:disabled):hover, .editbar button:not(:disabled):hover,
   .edit-btn[aria-pressed="false"]:hover, .lib-btn:hover, .picker-head:hover, .li-main:hover { background: #f3f4f7; }
   .edit-btn[aria-pressed="true"]:hover { background: #33353b; }
@@ -517,7 +525,10 @@ body { margin: 0; -webkit-text-size-adjust: 100%; }
       <button id="back" type="button" aria-label="Previous progression" title="Previous progression" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
       <button id="fwd" type="button" aria-label="Next progression" title="Next progression" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 14l5-5-5-5M20 9H9.5a5.5 5.5 0 0 0 0 11H13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     </span>
-    <button id="gen" type="button">Generate</button>
+    <span class="gen-wrap">
+      <button id="gen" type="button">Generate</button>
+      <button id="genN" type="button" aria-label="Chords per progression" title="4 or 8 chords"><b>4</b><small>chords</small></button>
+    </span>
   </div>
   </div>
 </div>
@@ -872,7 +883,7 @@ body { margin: 0; -webkit-text-size-adjust: 100%; }
               a:.002, sus:0, dec:.3, fMul:5, q:.5, env:1, lvl:1.05, chorus:.2, minRel:.25 }
   };
   const SOUND_ORDER = ['juno','rhodes','orgue','cordes','pluck'];
-  const st = { style:'neosoul', mode:'maj', key:2, fr:false, sound:'juno', prog:[], others:[], locks:[false,false,false,false], libId:null, k:{ cutoff:0.55, release:0.35, chorus:0.6 } };
+  const st = { style:'neosoul', mode:'maj', key:2, fr:false, sound:'juno', prog:[], others:[], locks:[false,false,false,false], libId:null, n8:false, k:{ cutoff:0.55, release:0.35, chorus:0.6 } };
   try {
     const s = JSON.parse(localStorage.getItem('atelier-accords-v3') || '{}');
     if (PRESETS[s.sound]) st.sound = s.sound;
@@ -880,9 +891,10 @@ body { margin: 0; -webkit-text-size-adjust: 100%; }
     if (s.mode === 'maj' || s.mode === 'min') st.mode = s.mode;
     if (Number.isInteger(s.key) && s.key >= 0 && s.key < 12) st.key = s.key;
     if (typeof s.fr === 'boolean') st.fr = s.fr;
+    if (typeof s.n8 === 'boolean') st.n8 = s.n8;
     if (s.k && typeof s.k === 'object') for (const n of ['cutoff','release','chorus']) if (typeof s.k[n] === 'number') st.k[n] = Math.min(1, Math.max(0, s.k[n]));
   } catch (e) {}
-  const savePrefs = () => { try { localStorage.setItem('atelier-accords-v3', JSON.stringify({style:st.style,mode:st.mode,key:st.key,fr:st.fr,sound:st.sound,k:st.k})); } catch (e) {} };
+  const savePrefs = () => { try { localStorage.setItem('atelier-accords-v3', JSON.stringify({style:st.style,mode:st.mode,key:st.key,fr:st.fr,sound:st.sound,n8:st.n8,k:st.k})); } catch (e) {} };
 
   const keyFlat = (k = st.key, mode = st.mode) => mode === 'min' ? [2,7,0,5,10,3].includes(k) : [5,10,3,8,1].includes(k);
   function noteName(pc, flat) {
@@ -1131,6 +1143,34 @@ body { margin: 0; -webkit-text-size-adjust: 100%; }
     let r = Math.random() * from.reduce((a, x) => a + x.w, 0);
     for (const x of from) { r -= x.w; if (r <= 0) return x.toks.slice(); }
     return from[from.length - 1].toks.slice();
+  }
+  // Passage permis entre deux accords (mêmes règles que le générateur)
+  function passOk(style, mode) {
+    const g = graph(mode);
+    const known = e => { if (!e) return false; if (e[style]) return true; let n = 0; for (const k in e) n += e[k]; return n >= 2; };
+    return (a, b) => { const e = g.edges[role(a) + '>' + role(b)]; return !!e && (e[style] > 0 || (diatonic(a, mode) && diatonic(b, mode) && known(e))); };
+  }
+  const wPick = list => { let r = Math.random() * list.reduce((a, x) => a + x.w, 0); for (const x of list) { r -= x.w; if (r <= 0) return x; } return list[list.length - 1]; };
+  // Generate 8 : deux moitiés de 4 qui se répondent. La 1re se tire comme d'habitude (cadenas compris).
+  // La 2de est une autre suite du style qui s'enchaîne dans les deux sens (fin de la 1re → début de la 2de,
+  // fin de la 2de → retour au début) : soit une réponse (mêmes deux premiers accords, autre fin), soit un
+  // contraste (autre départ, comme un refrain). On préfère une 2de moitié qui finit en relançant (dominante, sus).
+  function generate8(style, mode, prog, locks, recent = []) {
+    const A = generate(style, mode, prog.slice(0, 4), locks, recent);
+    if (!A) return null;
+    const ok = passOk(style, mode), kA = loopKey(A), avoid = new Set(recent.map(loopKey));
+    const tonic = mode === 'maj' ? '0:M' : '0:m';
+    const all = genCandidates(style, mode, [null, null, null, null])
+      .filter(x => loopKey(x.toks) !== kA && ok(A[3], x.toks[0]) && ok(x.toks[3], A[0]));
+    const fresh = l => { const f = l.filter(x => !avoid.has(loopKey(x.toks))); return f.length ? f : l; };
+    const lift = x => /:[DS]$/.test(role(x.toks[3])) ? 2 : 1;
+    const answer = fresh(all.filter(x => x.toks[0] === A[0] && x.toks[1] === A[1] && x.toks[3] !== A[3]))
+      .map(x => ({ toks: x.toks, w: x.w * lift(x) }));
+    const contrast = fresh(all.filter(x => role(x.toks[0]) !== role(A[0]) && x.toks.filter(t => A.includes(t)).length <= 2))
+      .map(x => ({ toks: x.toks, w: x.w * lift(x) * (role(x.toks[0]) !== tonic ? 1.5 : 1) }));
+    const from = answer.length && (!contrast.length || Math.random() < 0.4) ? answer : contrast.length ? contrast : fresh(all);
+    const B = from.length ? wPick(from).toks : generate(style, mode, A, [null, null, null, null], recent.concat([A]));
+    return B ? A.concat(B) : A;
   }
 
   // Le dé du mode Edit : les accords du style qui pourraient prendre une place, entre prev et next (null = pas de voisin).
@@ -2638,11 +2678,20 @@ body { margin: 0; -webkit-text-size-adjust: 100%; }
     // Un accord importé que Vamp ne reconnaît pas ne peut pas servir de point d'appui au générateur
     const odd = locks.find(t => t && isRaw(t) && !parseRaw(t).tok);
     if (odd) { toast(`Generate can't build around ${info(odd).name}: unlock it`, 3000); return; }
-    remember(st.prog);   // la suite qu'on quitte ne ressortira pas tout de suite
-    const p = generate(st.style, st.mode, st.prog, locks, recentList());
+    remember(st.prog.slice(0, 4)); if (st.prog.length === 8) remember(st.prog.slice(4));   // la suite qu'on quitte ne ressortira pas tout de suite
+    const p = (st.n8 ? generate8 : generate)(st.style, st.mode, st.prog, locks, recentList());
     if (!p) { toast('No other progression fits the kept chords'); return; }
-    releaseAll(); pushHistory(); sel = gap = null; setProg(p); st.locks = locks.map(Boolean); st.libId = null; remember(p); renderPads(); showChord(null);
+    releaseAll(); pushHistory(); sel = gap = null; setProg(p); st.locks = p.map((_, i) => !!locks[i]); st.libId = null;
+    remember(p.slice(0, 4)); if (p.length > 4) remember(p.slice(4));
+    renderPads(); showChord(null);
   };
+  // 4 ou 8 accords pour Generate
+  const renderGenN = () => { $('genN').querySelector('b').textContent = st.n8 ? '8' : '4'; $('genN').setAttribute('aria-label', `Generate ${st.n8 ? 8 : 4} chords`); };
+  $('genN').onclick = () => {
+    st.n8 = !st.n8; savePrefs(); renderGenN();
+    toast(st.n8 ? 'Generate: 8 chords, two halves that answer' : 'Generate: 4 chords', 2200);
+  };
+  renderGenN();
   $('back').onclick = goBack;
   $('fwd').onclick = goForward;
   $('editBtn').onclick = () => {
