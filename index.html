@@ -368,6 +368,52 @@ body.sheet-open { overflow: hidden; }
   .sheet.closing .sheet-card { animation-name: card-unpop; animation-duration: .18s; }
 }
 @media (prefers-reduced-motion: reduce) { .sheet, .sheet-card, .sheet.closing, .sheet.closing .sheet-card { animation: none !important; } }
+
+/* Touches du clavier de l'ordinateur, en bas à droite des pads (seulement avec une souris) */
+.kb { display: none; position: absolute; right: 8px; bottom: 8px; min-width: 18px; height: 18px; padding: 0 4px; align-items: center; justify-content: center; border: 1px solid var(--line); border-radius: 5px; background: var(--surface); color: var(--muted); font: 500 0.62rem/1 var(--mono); }
+.pads.suite .kb { border-color: rgba(255, 255, 255, .35); background: transparent; color: var(--suite-sub); }
+.pad.held .kb { border-color: currentColor; color: inherit; background: transparent; opacity: .7; }
+
+/* Souris : les pads et les boutons réagissent au survol (rien sur écran tactile) */
+@media (hover: hover) and (pointer: fine) {
+  .kb { display: inline-flex; }
+  .pad .rn { padding-right: 26px; }
+  .pad:not(.held):hover { border-color: #b9c3f0; box-shadow: 0 4px 14px rgba(20, 22, 40, .08); }
+  .pads.suite .pad:not(.held):not(.sel):not(.drop):hover { background: #3f5ee6; box-shadow: 0 6px 18px rgba(47, 79, 216, .32); }
+  .pads.suite .pad.sel:not(.held):hover { background: #3f5ee6; }
+  .pad-more:hover { background: #e3e8fb; }
+  .seg button:not([aria-pressed="true"]):hover { background: var(--bg); color: var(--ink); }
+  #gen:hover, .btn.primary:not(:disabled):hover { background: #2843c4; border-color: #2843c4; }
+  #save:hover, .hist button:not(:disabled):hover, .btn:not(.primary):not(:disabled):hover, .editbar button:not(:disabled):hover,
+  .edit-btn[aria-pressed="false"]:hover, .lib-btn:hover, .picker-head:hover, .li-main:hover { background: #f3f4f7; }
+  .edit-btn[aria-pressed="true"]:hover { background: #33353b; }
+  .ico:not(.confirm):hover { background: #f3f4f7; color: var(--ink); }
+  .ico.confirm:hover { background: #b93636; }
+  .x:hover { background: #eceef2; color: var(--ink); }
+  .linkish:hover { color: #2843c4; }
+  .cur-name:hover b { text-decoration: underline; text-underline-offset: 2px; }
+  .lk:hover .open { opacity: 1; }
+}
+
+/* Téléphone et tablette : une seule colonne (les deux blocs ne comptent pas) */
+.side, .main { display: contents; }
+/* Grand écran : la bibliothèque toujours ouverte dans la colonne de gauche, sous le style et la tonalité ;
+   à droite, l'accord joué, la suite et les 12 autres accords (6 par rangée), sans rien sous la barre */
+@media (min-width: 1040px) {
+  .app { max-width: 1240px; display: grid; grid-template-columns: 340px minmax(0, 1fr); column-gap: 28px; align-items: start; }
+  .side { display: flex; flex-direction: column; gap: 14px; position: sticky; top: 14px; height: calc(100vh - 28px); height: calc(100dvh - 28px); min-height: 420px; }
+  .main { display: flex; flex-direction: column; gap: 22px; min-width: 0; }
+  .side .picker { flex: none; }
+  #libBtn { display: none; }
+  #libSheet, #libSheet[hidden] { display: flex !important; position: static; inset: auto; z-index: auto; flex: 1 1 auto; min-height: 0; background: none; animation: none; }
+  #libSheet .sheet-card { max-width: none; max-height: none; min-height: 0; height: 100%; padding: 14px; border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 1px 2px rgba(20, 22, 40, .04); animation: none; }
+  #libSheet .x, #libSheet .grab { display: none; }
+  #libSheet .sheet-head h2 { font-size: 1.02rem; }
+  #libSheet .btn { padding: 10px 8px; font-size: 0.84rem; }
+  #pads { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  /* Messages en haut, au-dessus de la colonne de droite : ils ne cachent plus la barre */
+  .toast { top: 18px; bottom: auto; left: calc(50% + 184px); }
+}
 </style>
 <style>
 /* Base : marges des encoches de l'iPhone, et l'attribut hidden toujours respecté */
@@ -378,6 +424,7 @@ body { margin: 0; -webkit-text-size-adjust: 100%; }
 </head>
 <body>
 <div class="app">
+  <aside class="side">
   <section class="picker">
     <div class="top-row">
     <button class="picker-head" id="pickerHead" type="button" aria-expanded="true" aria-controls="pickerBody">
@@ -402,6 +449,21 @@ body { margin: 0; -webkit-text-size-adjust: 100%; }
     </div>
   </section>
 
+  <div class="sheet" id="libSheet" hidden>
+    <div class="sheet-card tall" role="dialog" aria-modal="true" aria-labelledby="libTitle">
+      <div class="sheet-head"><h2 id="libTitle">Library</h2><button class="x" type="button" data-close aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div>
+      <div class="account" id="account"></div>
+      <div class="btn-row">
+        <button class="btn" id="libImport" type="button">Load from controller</button>
+        <button class="btn" id="libSendAll" type="button">Send all to controller</button>
+      </div>
+      <p class="hint lib-folder" id="libFolder"></p>
+      <ul class="lib" id="libList"></ul>
+    </div>
+  </div>
+  </aside>
+
+  <div class="main">
   <section class="now">
     <div class="now-main" aria-live="polite">
       <div class="now-name idle" id="nowName">—</div>
@@ -448,6 +510,7 @@ body { margin: 0; -webkit-text-size-adjust: 100%; }
     </span>
     <button id="gen" type="button">Generate</button>
   </div>
+  </div>
 </div>
 
 <div class="sheet" id="saveSheet" hidden>
@@ -465,18 +528,6 @@ body { margin: 0; -webkit-text-size-adjust: 100%; }
   </div>
 </div>
 
-<div class="sheet" id="libSheet" hidden>
-  <div class="sheet-card tall" role="dialog" aria-modal="true" aria-labelledby="libTitle">
-    <div class="sheet-head"><h2 id="libTitle">Library</h2><button class="x" type="button" data-close aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div>
-    <div class="account" id="account"></div>
-    <div class="btn-row">
-      <button class="btn" id="libImport" type="button">Load from controller</button>
-      <button class="btn" id="libSendAll" type="button">Send all to controller</button>
-    </div>
-    <p class="hint lib-folder" id="libFolder"></p>
-    <ul class="lib" id="libList"></ul>
-  </div>
-</div>
 <div class="sheet" id="chordSheet" hidden>
   <div class="sheet-card" role="dialog" aria-modal="true" aria-labelledby="chordTitle">
     <div class="sheet-head"><h2 id="chordTitle">Other chord</h2><button class="x" type="button" data-close aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div>
@@ -1109,7 +1160,7 @@ body { margin: 0; -webkit-text-size-adjust: 100%; }
     const long = pos && c.name.length >= 9 ? ' long' : '';
     // Places 1 à 4 : cadenas (en mode Edit, un appui garde l'accord pour Generate)
     return `<button class="pad${long}" type="button" data-tok="${t}" ${pos ? 'data-i' : 'data-oi'}="${idx}" aria-label="Play ${esc(c.name)}">
-      ${pos ? `<span class="num">${pos}</span>` : ''}${pos && pos <= 4 ? LK_HTML : ''}
+      ${pos ? `<span class="num">${pos}</span>` : ''}${pos && pos <= 4 ? LK_HTML : ''}${idx < 12 ? `<span class="kb" aria-hidden="true">${esc(kbLabel(KB_ROWS[pos ? 'suite' : 'pads'][idx]))}</span>` : ''}
       <span class="ch"><b>${esc(c.rootName)}</b>${c.qBase ? `<i>${esc(c.qBase)}</i>` : ''}${c.qSlash ? `<i>${esc(c.qSlash)}</i>` : ''}</span>
       <span class="rn">${esc(c.roman)}</span></button>`;
   }
@@ -1660,6 +1711,43 @@ body { margin: 0; -webkit-text-size-adjust: 100%; }
     box.addEventListener('keyup', e => { const pad = padOf(e); if (pad && (e.key === ' ' || e.key === 'Enter') && held.has(pad)) { padOff(pad); swapWith(pad); } });
   });
   const releaseAll = () => [...held.keys()].forEach(p => padOff(p));
+
+  // ---------- Jouer au clavier de l'ordinateur ----------
+  // Rangée des chiffres (1 2 3 … 9 0 et les deux touches suivantes) = les 12 accords de la suite ;
+  // rangée du dessous (A Z E R T Y… sur un clavier français, Q W E R T Y… en anglais) = les 12 accords du dessous.
+  // On tient la touche comme un pad, et en mode Edit c'est comme toucher le pad. Les touches sont repérées par leur
+  // place sur le clavier, quelle que soit sa langue ; leur nom est écrit en bas à droite des pads (avec une souris).
+  const KB_ROWS = {
+    suite: ['Digit1','Digit2','Digit3','Digit4','Digit5','Digit6','Digit7','Digit8','Digit9','Digit0','Minus','Equal'],
+    pads: ['KeyQ','KeyW','KeyE','KeyR','KeyT','KeyY','KeyU','KeyI','KeyO','KeyP','BracketLeft','BracketRight']
+  };
+  const kbNames = { Minus: '-', Equal: '=', BracketLeft: '[', BracketRight: ']' };
+  const kbLabel = code => kbNames[code] || code.replace(/^(Digit|Key)/, '');
+  if (navigator.keyboard && navigator.keyboard.getLayoutMap) {
+    navigator.keyboard.getLayoutMap().then(m => {
+      ['Minus', 'Equal'].concat(KB_ROWS.pads).forEach(c => { const v = m.get(c); if (v && v.trim()) kbNames[c] = v.toUpperCase(); });
+      renderPads();
+    }).catch(() => {});
+  }
+  const kbHeld = new Map();
+  document.addEventListener('keydown', e => {
+    if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || document.body.classList.contains('sheet-open')) return;
+    if (e.target.closest && e.target.closest('input, select, textarea, [contenteditable="true"]')) return;
+    for (const box of ['suite', 'pads']) {
+      const i = KB_ROWS[box].indexOf(e.code); if (i < 0) continue;
+      const pad = $(box).querySelectorAll('.pad')[i]; if (!pad) return;
+      e.preventDefault();
+      if (kbHeld.has(e.code)) return;
+      kbHeld.set(e.code, pad); padOn(pad);
+      if (editing && box === 'suite') selectSlot(i);
+      return;
+    }
+  });
+  document.addEventListener('keyup', e => {
+    const pad = kbHeld.get(e.code); if (!pad) return;
+    kbHeld.delete(e.code); padOff(pad); swapWith(pad);
+  });
+  window.addEventListener('blur', () => { kbHeld.clear(); releaseAll(); });
   document.addEventListener('visibilitychange', () => { if (document.hidden) releaseAll(); });
 
   // ---------- MIDI : format d'échange du boîtier (MidiControlW, FORMAT_SUITES.md) ----------
@@ -1937,6 +2025,7 @@ body { margin: 0; -webkit-text-size-adjust: 100%; }
     lib.items = lib.items.filter(x => !x.deleted || x.updated > old);
     try { localStorage.setItem(LIB_KEY, JSON.stringify(lib)); } catch (e) { toast('Storage full: the library could not be saved'); }
     if (changed) syncSoon();
+    if (libShown() && !$('libList').querySelector('input')) renderLib();
     renderStatus();
   }
   const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
@@ -1966,7 +2055,7 @@ body { margin: 0; -webkit-text-size-adjust: 100%; }
   function closeSheets(now) {
     releaseAll();
     document.querySelectorAll('.sheet').forEach(x => {
-      if (x.hidden) return;
+      if (x.hidden || (x.id === 'libSheet' && libPanel())) return;
       if (now === true || calm()) { hideSheet(x); return; }
       if (x.classList.contains('closing')) return;
       x.classList.add('closing'); x._t = setTimeout(() => hideSheet(x), 230);
@@ -2070,7 +2159,24 @@ body { margin: 0; -webkit-text-size-adjust: 100%; }
     $('libSendAll').disabled = !items.length;
     renderFolder(); renderAccount();
   }
-  function openLib() { releaseAll(); boxHint(); renderLib(); openSheet('libSheet'); syncNow(); }
+  // Grand écran : la bibliothèque est toujours ouverte dans la colonne de gauche (pas de feuille)
+  const wideMQ = matchMedia('(min-width: 1040px)');
+  const libPanel = () => wideMQ.matches;
+  const libShown = () => libPanel() || sheetOpen('libSheet');
+  function openLib() {
+    releaseAll(); boxHint(); renderLib(); syncNow();
+    if (!libPanel()) { openSheet('libSheet'); return; }
+    const cur = $('libList').querySelector('.li.cur'); if (cur) cur.scrollIntoView({ block: 'nearest' });
+  }
+  function layoutLib() {
+    const card = $('libSheet').firstElementChild;
+    card.setAttribute('aria-modal', String(!libPanel()));
+    if (libPanel()) {
+      if (!$('libSheet').hidden) { hideSheet($('libSheet')); if (!document.querySelector('.sheet:not([hidden])')) document.body.classList.remove('sheet-open'); }
+      boxHint(); renderLib();
+    }
+  }
+  wideMQ.addEventListener ? wideMQ.addEventListener('change', layoutLib) : wideMQ.addListener(layoutLib);
   function loadItem(id) {
     const x = findItem(id); if (!x) return;
     releaseAll(); pushHistory();
@@ -2228,8 +2334,8 @@ body { margin: 0; -webkit-text-size-adjust: 100%; }
     if (bad) parts.push(`${bad} file${bad > 1 ? 's' : ''} not readable`);
     if (cut) parts.push('only the first 12 chords kept');
     toast(parts.join(' · ') || 'Nothing to add', 3500);
-    if (sheetOpen('libSheet')) renderLib();
-    else if (items.length === 1) loadItem(items[0].id);
+    if (items.length === 1 && !sheetOpen('libSheet')) loadItem(items[0].id);
+    else if (libShown()) renderLib();
     else if (items.length) openLib();
   }
   // Glisser des fichiers .mid sur la page (ordinateur)
@@ -2277,7 +2383,7 @@ body { margin: 0; -webkit-text-size-adjust: 100%; }
   const sameItems = (a, b) => { if (a.length !== b.length) return false; const m = new Map(a.map(x => [x.id, x.updated])); return b.every(x => m.get(x.id) === x.updated); };
   function afterSync() {
     if (st.libId && !findItem(st.libId)) { st.libId = null; saveCurrent(); }
-    if (sheetOpen('libSheet') && !$('libList').querySelector('input')) renderLib();
+    if (libShown() && !$('libList').querySelector('input')) renderLib();
   }
   async function syncNow() {
     if (!sync.on || !loadAuth()) return;
@@ -2337,7 +2443,7 @@ body { margin: 0; -webkit-text-size-adjust: 100%; }
       const r = await fetch(ID + '/settings', { cache: 'no-store' });
       if (r.ok && /json/.test(r.headers.get('content-type') || '')) { const j = await r.json(); sync.on = true; sync.google = !!(j.external && j.external.google); }
     } catch (e) {}
-    if (sheetOpen('libSheet')) renderAccount();
+    if (libShown()) renderAccount();
     if (signedBack && signedBack.error) toast('Sign-in did not work: ' + signedBack.error, 4000);
     if (signedBack && signedBack.ok && sync.on) { openLib(); toast('Signed in: your library is syncing', 3000); }
     syncNow();
@@ -2412,6 +2518,7 @@ body { margin: 0; -webkit-text-size-adjust: 100%; }
 
   if (!restoreCurrent()) firstProg();
   renderAll();
+  layoutLib();
   startSync();
   // Mise à jour : le nouveau service worker prend la main, on propose de recharger tout de suite
   // (la suite en cours est gardée, rien n'est perdu). Au retour dans l'app, on vérifie s'il y a du nouveau.
