@@ -295,6 +295,27 @@ body.sheet-open { overflow: hidden; }
 .ico.confirm { width: auto; padding: 0 10px; background: #d14343; color: #fff; font-size: 0.8rem; font-weight: 600; }
 .li-name input { font: 650 0.98rem var(--font); width: 100%; padding: 4px 6px; border: 1px solid var(--accent); border-radius: 6px; }
 .lib-empty { padding: 28px 8px; text-align: center; color: var(--muted); font-size: 0.9rem; line-height: 1.5; }
+
+/* Barre : ← et → collés, comme un seul bouton coupé en deux */
+.hist { flex: none; display: flex; }
+.hist button { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 44px; padding: 0; background: var(--surface); color: var(--ink); border: 1px solid var(--line); }
+.hist button svg { width: 20px; height: 20px; }
+.hist #back { border-radius: 10px 0 0 10px; width: 46px; }
+.hist #fwd { border-radius: 0 10px 10px 0; border-left: 0; width: 42px; }
+.hist #fwd svg { width: 18px; height: 18px; }
+.hist button:disabled { color: #c3c5cc; cursor: default; }
+.hist button:disabled:active { transform: none; }
+@media (max-width: 359px) { .hist #back { width: 38px; } .hist #fwd { width: 34px; } .hist #fwd svg { width: 16px; height: 16px; } }
+/* Save : un point quand la suite chargée a changé */
+#save { position: relative; }
+#save.dirty::after { content: ""; position: absolute; top: 7px; right: 7px; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
+/* Nom de la suite à l'écran, à gauche du bouton Edit */
+.edit-row { display: flex; align-items: center; justify-content: flex-end; gap: 8px; min-width: 0; }
+.edit-row .edit-btn { flex: none; align-self: center; }
+.cur-name { flex: 0 1 auto; min-width: 0; display: flex; flex-direction: column; align-items: flex-end; gap: 1px; border: 0; background: none; padding: 0; margin: 0; color: inherit; text-align: right; cursor: pointer; line-height: 1.15; }
+.cur-name b { max-width: 100%; font-size: 0.78rem; font-weight: 650; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cur-name span { font-size: 0.64rem; color: var(--muted); white-space: nowrap; }
+.cur-name.dirty span { color: var(--accent); font-weight: 600; }
 </style>
 <style>
 /* Base : marges des encoches de l'iPhone, et l'attribut hidden toujours respecté */
@@ -336,7 +357,10 @@ body { margin: 0; -webkit-text-size-adjust: 100%; }
     </div>
     <div class="now-side">
       <div class="tiles" id="sound" role="group" aria-label="Sound"></div>
+      <div class="edit-row">
+      <button class="cur-name" id="curName" type="button" title="Open the library" hidden><b id="curTitle"></b><span id="curState"></span></button>
       <button class="edit-btn" id="editBtn" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="editLabel">Edit</span></button>
+      </div>
     </div>
   </section>
 
@@ -362,7 +386,10 @@ body { margin: 0; -webkit-text-size-adjust: 100%; }
 
   <div class="bar">
     <button id="save" type="button"><svg class="share-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 4h11v16l-5.5-3.8L6.5 20z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>Save</button>
-    <button id="back" type="button" aria-label="Previous progression" title="Previous progression" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <span class="hist">
+      <button id="back" type="button" aria-label="Previous progression" title="Previous progression" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <button id="fwd" type="button" aria-label="Next progression" title="Next progression" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 14l5-5-5-5M20 9H9.5a5.5 5.5 0 0 0 0 11H13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    </span>
     <button id="gen" type="button">Generate</button>
   </div>
 </div>
@@ -1008,7 +1035,9 @@ body { margin: 0; -webkit-text-size-adjust: 100%; }
   }
   // Au repos : la tonalité et les notes de sa gamme ; en jeu : l'accord et ses notes
   const SCALES = { maj:[0,2,4,5,7,9,11], min:[0,2,3,5,7,8,10] };
+  let shown = null;
   function showChord(c) {
+    shown = c;
     const n = $('nowName'), box = $('nowNotes');
     n.classList.toggle('idle', !c); box.classList.toggle('idle', !c);
     n.style.fontSize = '';
@@ -1034,7 +1063,7 @@ body { margin: 0; -webkit-text-size-adjust: 100%; }
 
   // ---------- Suite en cours, gardée d'une ouverture à l'autre (et après une mise à jour) ----------
   const CUR_KEY = 'vamp-current';
-  function saveCurrent() { try { localStorage.setItem(CUR_KEY, JSON.stringify({ style: st.style, mode: st.mode, key: st.key, prog: st.prog, locks: st.locks, libId: st.libId })); } catch (e) {} }
+  function saveCurrent() { try { localStorage.setItem(CUR_KEY, JSON.stringify({ style: st.style, mode: st.mode, key: st.key, prog: st.prog, locks: st.locks, libId: st.libId })); } catch (e) {} renderStatus(); }
   function restoreCurrent() {
     try {
       const c = JSON.parse(localStorage.getItem(CUR_KEY) || 'null');
@@ -1044,27 +1073,37 @@ body { margin: 0; -webkit-text-size-adjust: 100%; }
     } catch (e) { return false; }
   }
 
-  // ---------- Retour arrière : historique des suites, en mémoire seulement ----------
-  const past = [];
+  // ---------- Retour et avance : historique des suites, en mémoire seulement ----------
+  // ← revient à la suite d'avant ; → revient en avant tant qu'on n'a rien changé depuis le retour.
+  const past = [], future = [];
+  const snap = () => ({ style: st.style, mode: st.mode, key: st.key, prog: st.prog.slice(), others: st.others.slice(), locks: st.locks.slice(), libId: st.libId });
+  function histButtons() { $('back').disabled = !past.length; $('fwd').disabled = !future.length; }
   function pushHistory() {
-    past.push({ style: st.style, mode: st.mode, key: st.key, prog: st.prog.slice(), others: st.others.slice(), locks: st.locks.slice(), libId: st.libId });
+    past.push(snap());
     if (past.length > 50) past.shift();
-    $('back').disabled = false;
+    future.length = 0;
+    histButtons();
   }
-  function goBack() {
-    const h = past.pop(); if (!h) return;
+  function restore(h) {
     releaseAll();
     const changed = h.style !== st.style || h.mode !== st.mode || h.key !== st.key;
     Object.assign(st, { style: h.style, mode: h.mode, key: h.key, prog: h.prog, others: h.others, locks: h.locks, libId: h.libId });
     sel = null; fresh = null;
     if (changed) { savePrefs(); renderSelectors(); }
     renderPads(); showChord(null);
-    $('back').disabled = !past.length;
+    histButtons();
   }
-  // Dernières suites proposées, par style et mode, pour ne pas les ressortir tout de suite
+  function goBack() { const h = past.pop(); if (!h) return; future.push(snap()); restore(h); }
+  function goForward() { const h = future.pop(); if (!h) return; past.push(snap()); restore(h); }
+  // Suites déjà vues, par style et mode, pour que Generate ne les ressorte pas tout de suite
+  // (celle du départ et celles qu'on a modifiées comprises)
   const recentMap = {};
   const recentList = () => (recentMap[st.style + '|' + st.mode] ||= []);
-  function remember(p) { const r = recentList(); r.push(p.slice()); if (r.length > 12) r.shift(); }
+  function remember(p) {
+    const r = recentList(), k = loopKey(p);
+    if (!p.length || r.some(x => loopKey(x) === k)) return;
+    r.push(p.slice()); if (r.length > 12) r.shift();
+  }
 
   // ---------- Mode Edit : échanger, ajouter, retirer un accord de la suite, verrouiller des accords ----------
   // On touche un accord de la suite (il est entouré), puis un accord du dessous : les deux s'échangent.
@@ -1117,7 +1156,8 @@ body { margin: 0; -webkit-text-size-adjust: 100%; }
       if (sel === null || n <= 1) return;
       pushHistory();
       st.prog.splice(sel, 1); st.locks.splice(sel, 1);
-      sel = fresh = null;
+      // L'accord suivant prend la place et reste choisi : on peut en retirer plusieurs d'affilée
+      fresh = null; sel = Math.min(sel, st.prog.length - 1);
     }
     renderPads(); showChord(null);
   }
@@ -1280,9 +1320,10 @@ body { margin: 0; -webkit-text-size-adjust: 100%; }
     voicesAlive.add(v);
     return v;
   }
-  function release(v) {
+  // fast : son coupé net (le doigt faisait défiler la page, il ne voulait pas jouer)
+  function release(v, fast) {
     if (v.done) return; v.done = true;
-    const now = ctx.currentTime, rel = Math.max(releaseS(st.k.release), v.minRel);
+    const now = ctx.currentTime, rel = fast ? 0.05 : Math.max(releaseS(st.k.release), v.minRel);
     v.g.gain.cancelScheduledValues(now); v.g.gain.setValueAtTime(Math.max(0.0001, v.g.gain.value), now);
     v.g.gain.setTargetAtTime(0.0001, now, rel / 4);
     v.oscs.forEach(o => { try { o.stop(now + rel + 0.1); } catch (e) {} });
@@ -1306,8 +1347,8 @@ body { margin: 0; -webkit-text-size-adjust: 100%; }
     if (held.has(pad)) return;
     keepAwake();
     const c = info(pad.dataset.tok);
+    const h = { voices: [], before: shown, sel }; held.set(pad, h);
     pad.classList.add('held'); showChord(c);
-    const h = { voices: [] }; held.set(pad, h);
     ensureAudio().then(() => {
       if (held.get(pad) !== h) return;
       const notes = voicing[c.tok] || c.exact || voiceAfter(null, c);
@@ -1316,14 +1357,26 @@ body { margin: 0; -webkit-text-size-adjust: 100%; }
       notes.forEach(m => h.voices.push(voice(m, t, vel, false)));
     });
   }
-  function padOff(pad) {
+  function padOff(pad, fast) {
     const h = held.get(pad); if (!h) return;
     held.delete(pad); pad.classList.remove('held');
-    if (ctx) h.voices.forEach(release);
+    if (ctx) h.voices.forEach(v => release(v, fast));
+    return h;
+  }
+  // Le doigt s'est posé sur un pad pour faire défiler la page : son coupé net, et l'écran revient comme avant
+  // (accord affiché, accord choisi en mode Edit)
+  function padCancel(pad) {
+    const h = padOff(pad, true); if (!h) return;
+    showChord(h.before);
+    if (editing && pad.dataset.i != null && sel !== h.sel) { sel = h.sel; renderEdit(); }
   }
   const padOf = e => e.target.closest('.pad');
   // Au relâcher (vrai « pointerup », pas un défilement) : en mode Edit, un accord du dessous va dans la suite
-  const up = e => { const pad = padOf(e); if (pad && pad.dataset.pid == e.pointerId && held.has(pad)) { padOff(pad); if (e.type === 'pointerup') swapWith(pad); } };
+  const up = e => {
+    const pad = padOf(e); if (!pad || pad.dataset.pid != e.pointerId || !held.has(pad)) return;
+    if (e.type === 'pointercancel') { padCancel(pad); return; }
+    padOff(pad); if (e.type === 'pointerup') swapWith(pad);
+  };
   ['suite', 'pads'].forEach(id => {
     const box = $(id);
     box.addEventListener('pointerdown', e => {
@@ -1617,6 +1670,7 @@ body { margin: 0; -webkit-text-size-adjust: 100%; }
     lib.items = lib.items.filter(x => !x.deleted || x.updated > old);
     try { localStorage.setItem(LIB_KEY, JSON.stringify(lib)); } catch (e) { toast('Storage full: the library could not be saved'); }
     if (changed) syncSoon();
+    renderStatus();
   }
   const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   const suiteText = x => x.toks.map(t => info(t, x.key, x.mode).name).join(' · ');
@@ -1642,6 +1696,17 @@ body { margin: 0; -webkit-text-size-adjust: 100%; }
   // ---------- Save : bibliothèque, boîtier ou partage ----------
   const boxHint = () => { document.querySelectorAll('.box-hint').forEach(x => { x.hidden = canFolder(); }); };
   function curItem() { return st.libId ? findItem(st.libId) : null; }
+  // Nom de la suite à l'écran quand elle vient de la bibliothèque (à gauche du bouton Edit), « Edited » si elle a
+  // changé depuis, et un point sur Save. Rien pour une suite qui n'est pas dans la bibliothèque.
+  const curChanged = it => it.style !== st.style || it.mode !== st.mode || it.key !== st.key || it.toks.join(' ') !== st.prog.join(' ');
+  function renderStatus() {
+    const it = curItem(), b = $('curName'), dirty = !!it && curChanged(it);
+    b.hidden = !it;
+    if (it) { $('curTitle').textContent = it.name; $('curState').textContent = dirty ? 'Edited' : 'Saved'; b.classList.toggle('dirty', dirty); }
+    $('save').classList.toggle('dirty', dirty);
+    $('save').title = dirty ? 'Save the changes' : '';
+    document.querySelectorAll('#libList .li').forEach(li => li.classList.toggle('cur', li.dataset.id === st.libId));
+  }
   function saveLabel() {
     const cur = curItem(), n = boxName($('saveName').value);
     $('saveLib').textContent = cur && (!n || n === cur.name) ? 'Update in library' : 'Save to library';
@@ -1660,13 +1725,19 @@ body { margin: 0; -webkit-text-size-adjust: 100%; }
     if (c !== v) e.target.value = c;
     saveLabel();
   });
-  $('saveName').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); } });
+  // Entrée dans le nom : on enregistre tout de suite
+  $('saveName').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); saveToLibrary(); } });
   function saveToLibrary() {
     const name = nameNow(), now = Date.now(), cur = curItem();
     const data = { name, style: st.style, mode: st.mode, key: st.key, toks: st.prog.slice(), updated: now };
     let msg;
     if (cur && cur.name === name) { Object.assign(cur, data); msg = `Updated “${name}”`; }
-    else { const it = Object.assign({ id: newId(), created: now }, data); lib.items.push(it); st.libId = it.id; msg = `Saved as “${name}”`; }
+    else {
+      // La même suite (mêmes notes, même tonalité) est déjà dans la bibliothèque : pas de doublon
+      const sig = !cur && itemSig(data), dup = sig && liveItems().find(x => itemSig(x) === sig);
+      if (dup) { st.libId = dup.id; saveCurrent(); closeSheets(); toast(`Already in the library as “${dup.name}”`, 3000); return; }
+      const it = Object.assign({ id: newId(), created: now }, data); lib.items.push(it); st.libId = it.id; msg = `Saved as “${name}”`;
+    }
     saveLib(); saveCurrent(); closeSheets(); toast(msg);
   }
   $('save').onclick = openSave;
@@ -1739,6 +1810,7 @@ body { margin: 0; -webkit-text-size-adjust: 100%; }
     }
   });
   $('libBtn').onclick = openLib;
+  $('curName').onclick = openLib;
 
   // ---------- Échange avec le boîtier ----------
   // Le boîtier se branche en USB et apparaît comme une petite clé : Vamp dépose les suites dans son dossier IMPORT
@@ -1992,11 +2064,13 @@ body { margin: 0; -webkit-text-size-adjust: 100%; }
     // Un accord importé que Vamp ne reconnaît pas ne peut pas servir de point d'appui au générateur
     const odd = locks.find(t => t && isRaw(t) && !parseRaw(t).tok);
     if (odd) { toast(`Generate can't build around ${info(odd).name}: unlock it`, 3000); return; }
+    remember(st.prog);   // la suite qu'on quitte ne ressortira pas tout de suite
     const p = generate(st.style, st.mode, st.prog, locks, recentList());
     if (!p) { toast('No other progression fits the kept chords'); return; }
     releaseAll(); pushHistory(); sel = fresh = null; setProg(p); st.locks = locks.map(Boolean); st.libId = null; remember(p); renderPads(); showChord(null);
   };
   $('back').onclick = goBack;
+  $('fwd').onclick = goForward;
   $('editBtn').onclick = () => {
     editing = !editing; sel = fresh = null; renderEdit();
     // On amène le bouton, la suite et les accords du dessous à l'écran
