@@ -316,6 +316,39 @@ body.sheet-open { overflow: hidden; }
 .cur-name b { max-width: 100%; font-size: 0.78rem; font-weight: 650; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cur-name span { font-size: 0.64rem; color: var(--muted); white-space: nowrap; }
 .cur-name.dirty span { color: var(--accent); font-weight: 600; }
+
+/* Mode Edit : cadenas en haut à droite des pads 1 à 4 (ouvert = libre, fermé = gardé pour Generate) */
+.lk { display: none; position: absolute; top: 0; right: 0; width: 34px; height: 34px; align-items: flex-start; justify-content: flex-end; padding: 7px; color: var(--suite-ink); cursor: pointer; }
+.editing .pads.suite .lk { display: flex; }
+.lk svg { width: 15px; height: 15px; }
+.lk .shut, .pad.locked .lk .open { display: none; }
+.pad.locked .lk .shut { display: block; }
+.lk .open { opacity: .55; }
+.editing .pads.suite .pad.locked::after { display: none; }
+/* Tuile « Other chord… » après les accords du dessous, seulement en mode Edit */
+.pad-more { display: none; align-items: center; justify-content: center; gap: 6px; min-height: 74px; padding: 10px; border: 1px dashed #aab6ee; border-radius: 12px; background: var(--accent-soft); color: var(--accent); font: 600 0.84rem var(--font); cursor: pointer; text-align: center; }
+.pad-more svg { width: 16px; height: 16px; flex: none; }
+.editing .pad-more { display: flex; }
+/* Glisser-déposer */
+.pad.lift { transform: scale(1.04); box-shadow: 0 10px 24px rgba(20, 22, 40, .22); }
+.pad.dragging { opacity: .3; }
+.drag-ghost { position: fixed; left: 0; top: 0; z-index: 60; display: block; pointer-events: none; margin: 0; }
+.drag-ghost .pad { width: 100%; height: 100%; min-height: 0; transform: scale(1.05) rotate(-1.5deg); box-shadow: 0 16px 34px rgba(20, 22, 40, .28); opacity: .96; }
+.drag-ghost:not(.suite) .pad { border-style: solid; border-color: var(--accent); }
+.drag-ghost .lk { display: none !important; }
+.pads.suite .pad.drop { box-shadow: 0 0 0 3px var(--bg), 0 0 0 5px var(--accent); }
+.pads.suite.drop-end { outline: 2px dashed var(--accent); outline-offset: 5px; border-radius: 14px; }
+/* Feuille « Other chord » */
+.pads.suite.oc-prev { grid-template-columns: minmax(0, 1fr); }
+.oc-prev .pad { min-height: 86px; }
+.oc-prev .pad .ch { font-size: 1.5rem; }
+.oc-prev .pad .rn { font-size: 0.74rem; }
+.oc-part { display: flex; flex-direction: column; gap: 6px; }
+.oc-part .label { margin: 0; }
+.oc-q { grid-template-columns: repeat(5, minmax(0, 1fr)); row-gap: 2px; }
+.oc-q button { font-size: 0.78rem; padding: 8px 0; }
+#ocRoot button { font-size: 0.86rem; padding: 7px 0; }
+.field select { font: 600 1rem var(--font); color: var(--ink); padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; }
 </style>
 <style>
 /* Base : marges des encoches de l'iPhone, et l'attribut hidden toujours respecté */
@@ -366,7 +399,11 @@ body { margin: 0; -webkit-text-size-adjust: 100%; }
 
   <section aria-label="Suggested progression" id="suiteSec">
     <div class="pads suite" id="suite"></div>
-    <div class="editbar" id="editbar" role="group" aria-label="Edit the progression" hidden></div>
+    <div class="editbar" id="editbar" role="group" aria-label="Edit the progression" hidden>
+      <button type="button" data-act="dice" title="Hold to hear another chord that fits here"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3.5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="8.6" cy="8.6" r="1.5" fill="currentColor"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/><circle cx="15.4" cy="15.4" r="1.5" fill="currentColor"/></svg>Suggest</button>
+      <button type="button" data-act="add" title="Add a chord"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>Add</button>
+      <button type="button" data-act="del" title="Remove this chord"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>Remove</button>
+    </div>
   </section>
 
   <section>
@@ -419,6 +456,17 @@ body { margin: 0; -webkit-text-size-adjust: 100%; }
     </div>
     <p class="hint lib-folder" id="libFolder"></p>
     <ul class="lib" id="libList"></ul>
+  </div>
+</div>
+<div class="sheet" id="chordSheet" hidden>
+  <div class="sheet-card" role="dialog" aria-modal="true" aria-labelledby="chordTitle">
+    <div class="sheet-head"><h2 id="chordTitle">Other chord</h2><button class="x" type="button" data-close aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div>
+    <p class="sheet-sum">Any chord, even outside the style. Hold it to hear it.</p>
+    <div class="pads suite oc-prev" id="ocPrev"></div>
+    <div class="oc-part"><p class="label">Root</p><div class="seg grid keys" id="ocRoot" role="group" aria-label="Root"></div></div>
+    <div class="oc-part"><p class="label">Chord</p><div class="seg grid oc-q" id="ocQual" role="group" aria-label="Chord"></div></div>
+    <label class="field"><span>Bass note</span><select id="ocBass"></select></label>
+    <button class="btn primary" id="ocUse" type="button">Use this chord</button>
   </div>
 </div>
 <input type="file" id="fileIn" accept=".mid,.midi,audio/midi,audio/x-midi,audio/mid" multiple hidden>
@@ -943,6 +991,25 @@ body { margin: 0; -webkit-text-size-adjust: 100%; }
     return from[from.length - 1].toks.slice();
   }
 
+  // Le dé du mode Edit : les accords du style qui pourraient prendre une place, entre prev et next (null = pas de voisin).
+  // Mêmes passages permis que le générateur. Rangés du meilleur au moins bon : les deux passages permis et une autre
+  // fonction que l'accord actuel ; les deux passages permis, même fonction (autre couleur) ; un seul passage ; le reste.
+  // Jamais le même rôle que l'un des voisins (pas deux fois la même fonction côte à côte).
+  function slotOptions(style, mode, prev, next, cur) {
+    const g = graph(mode), own = new Set();
+    STYLES[style][mode].progs.forEach(p => p.split(' ').forEach(t => own.add(t)));
+    const known = e => { if (!e) return false; if (e[style]) return true; let n = 0; for (const k in e) n += e[k]; return n >= 2; };
+    const ok = (a, b) => { if (!a || !b) return true; const e = g.edges[role(a) + '>' + role(b)]; return !!e && (e[style] > 0 || (diatonic(a, mode) && diatonic(b, mode) && known(e))); };
+    const near = new Set([prev, next].filter(Boolean).map(role)), curRole = role(cur);
+    const tiers = [[], [], [], []];
+    for (const t of own) {
+      if (t === cur || TRIADS.includes(parseTok(t).q) || near.has(role(t))) continue;
+      const a = ok(prev, t), b = ok(t, next);
+      tiers[a && b ? (role(t) === curRole ? 1 : 0) : a || b ? 2 : 3].push(t);
+    }
+    return tiers;
+  }
+
   // ---------- Conduite des voix ----------
   // Pour chaque accord on essaie tous les renversements des notes du haut et on garde celui
   // qui bouge le moins depuis l'accord précédent, dans un registre médium (Mi3 à Do6).
@@ -1021,8 +1088,9 @@ body { margin: 0; -webkit-text-size-adjust: 100%; }
     const c = info(t);
     // Nom très long sur un pad de la suite (« Sol♭maj9/La♭ ») : un peu plus petit, pour rester sur 2 lignes
     const long = pos && c.name.length >= 9 ? ' long' : '';
+    // Places 1 à 4 : cadenas (en mode Edit, un appui garde l'accord pour Generate)
     return `<button class="pad${long}" type="button" data-tok="${t}" ${pos ? 'data-i' : 'data-oi'}="${idx}" aria-label="Play ${esc(c.name)}">
-      ${pos ? `<span class="num">${pos}</span>` : ''}
+      ${pos ? `<span class="num">${pos}</span>` : ''}${pos && pos <= 4 ? LK_HTML : ''}
       <span class="ch"><b>${esc(c.rootName)}</b>${c.qBase ? `<i>${esc(c.qBase)}</i>` : ''}${c.qSlash ? `<i>${esc(c.qSlash)}</i>` : ''}</span>
       <span class="rn">${esc(c.roman)}</span></button>`;
   }
@@ -1030,7 +1098,8 @@ body { margin: 0; -webkit-text-size-adjust: 100%; }
     computeVoicings();
     $('suite').innerHTML = st.prog.map((t, i) => padHTML(t, i + 1, i)).join('');
     $('suite').classList.toggle('many', st.prog.length > 4);
-    $('pads').innerHTML = st.others.map((t, j) => padHTML(t, 0, j)).join('');
+    $('pads').innerHTML = st.others.map((t, j) => padHTML(t, 0, j)).join('')
+      + '<button class="pad-more" id="otherTile" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Other chord…</button>';
     renderEdit(); saveCurrent();
   }
   // Au repos : la tonalité et les notes de sa gamme ; en jeu : l'accord et ses notes
@@ -1105,62 +1174,229 @@ body { margin: 0; -webkit-text-size-adjust: 100%; }
     r.push(p.slice()); if (r.length > 12) r.shift();
   }
 
-  // ---------- Mode Edit : échanger, ajouter, retirer un accord de la suite, verrouiller des accords ----------
+  // ---------- Mode Edit : échanger, déplacer, ajouter, retirer un accord de la suite, verrouiller des accords ----------
   // On touche un accord de la suite (il est entouré), puis un accord du dessous : les deux s'échangent.
+  // On peut aussi glisser un accord : d'une place de la suite à une autre (l'ordre change), ou du dessous sur une place.
   // Add ajoute une place après l'accord choisi (copie de cet accord) : l'accord du dessous touché ensuite la remplit.
+  // Suggest (le dé) remplace l'accord choisi par un autre du style qui s'enchaîne avec ses voisins.
+  // Le cadenas en haut à droite des pads 1 à 4 garde l'accord pour Generate.
   const MAX_CHORDS = 12;
   let editing = false, sel = null, fresh = null;
   const LOCK_ICO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3h1a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-8a1 1 0 0 1 1-1h1zm2 0h6V8a3 3 0 0 0-6 0v3z" fill="currentColor"/></svg>';
-  const ADD_ICO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
-  const DEL_ICO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
+  const LK_HTML = '<span class="lk" aria-hidden="true">'
+    + '<svg class="open" viewBox="0 0 24 24"><path d="M8 11V8a4 4 0 0 1 7.7-1.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><rect x="5" y="11" width="14" height="10" rx="1.6" fill="none" stroke="currentColor" stroke-width="2"/></svg>'
+    + LOCK_ICO.replace('<svg ', '<svg class="shut" ') + '</span>';
+  // Cadenas alignés sur la suite (un accord déplacé garde le sien ; seuls ceux des places 1 à 4 comptent)
+  const lockList = () => st.prog.map((_, k) => !!st.locks[k]);
   function renderEdit() {
     document.querySelector('.app').classList.toggle('editing', editing);
     $('editBtn').setAttribute('aria-pressed', String(editing));
     $('editLabel').textContent = editing ? 'Done' : 'Edit';
-    $('suite').querySelectorAll('.pad').forEach((p, i) => { p.classList.toggle('sel', editing && sel === i); p.classList.toggle('locked', !!st.locks[i]); });
+    $('suite').querySelectorAll('.pad').forEach((p, i) => { p.classList.toggle('sel', editing && sel === i); p.classList.toggle('locked', i < 4 && !!st.locks[i]); });
     const E = $('editbar'); E.hidden = !editing;
     if (editing) {
-      const on = sel !== null && !!st.locks[sel], n = st.prog.length;
-      E.innerHTML = `<button type="button" data-act="keep" aria-pressed="${on}" ${sel === null || sel > 3 ? 'disabled' : ''} title="Keep this chord when generating">${LOCK_ICO}${on ? 'Kept' : 'Keep'}</button>`
-        + `<button type="button" data-act="add" ${n >= MAX_CHORDS ? 'disabled' : ''} title="Add a chord">${ADD_ICO}Add</button>`
-        + `<button type="button" data-act="del" ${sel === null || n <= 1 ? 'disabled' : ''} title="Remove this chord">${DEL_ICO}Remove</button>`;
+      const n = st.prog.length, b = a => E.querySelector(`[data-act="${a}"]`);
+      b('dice').disabled = sel === null;
+      b('add').disabled = n >= MAX_CHORDS;
+      b('del').disabled = sel === null || n <= 1;
     }
     $('moreLabel').textContent = !editing ? 'More chords in this style'
       : sel === null ? 'Tap a chord of the progression to change it'
       : `Tap a chord below to put it in place of ${sel + 1}`;
   }
   function selectSlot(i) { sel = i; if (fresh !== i) fresh = null; renderEdit(); }
+  function toggleLock(i) { if (i > 3) return; const L = lockList(); L[i] = !L[i]; st.locks = L; renderEdit(); saveCurrent(); }
   // Échange : l'accord touché prend la place choisie dans la suite, l'ancien prend sa place en dessous.
   // Une place qui vient d'être ajoutée est simplement remplie (pas de doublon en dessous).
+  function putOther(j, i) {
+    const tok = st.others[j];
+    sel = i;
+    if (tok === st.prog[i]) { renderEdit(); return; }
+    releaseAll(); pushHistory();
+    if (fresh === i) fresh = null; else st.others[j] = st.prog[i];
+    st.prog[i] = tok;
+    renderPads();
+  }
   function swapWith(pad) {
     if (!editing || pad.dataset.oi == null) return;
     if (sel === null) { toast('First tap a chord of the progression'); return; }
-    const j = +pad.dataset.oi, tok = st.others[j];
-    if (tok === st.prog[sel]) return;
-    releaseAll(); pushHistory();
-    if (fresh === sel) fresh = null; else st.others[j] = st.prog[sel];
-    st.prog[sel] = tok;
-    renderPads();
+    putOther(+pad.dataset.oi, sel);
   }
   function editAction(act) {
-    const n = st.prog.length;
-    if (act === 'keep') { if (sel === null || sel > 3) return; st.locks[sel] = !st.locks[sel]; renderEdit(); saveCurrent(); return; }
+    const n = st.prog.length, L = lockList();
     releaseAll();
     if (act === 'add') {
       if (n >= MAX_CHORDS) return;
       pushHistory();
       const at = sel === null ? n : sel + 1;
-      st.prog.splice(at, 0, st.prog[at - 1]); st.locks.splice(at, 0, false);
+      st.prog.splice(at, 0, st.prog[at - 1]); L.splice(at, 0, false);
       sel = fresh = at;
     } else if (act === 'del') {
       if (sel === null || n <= 1) return;
       pushHistory();
-      st.prog.splice(sel, 1); st.locks.splice(sel, 1);
+      st.prog.splice(sel, 1); L.splice(sel, 1);
       // L'accord suivant prend la place et reste choisi : on peut en retirer plusieurs d'affilée
       fresh = null; sel = Math.min(sel, st.prog.length - 1);
-    }
+    } else return;
+    st.locks = L;
     renderPads(); showChord(null);
   }
+
+  // Le dé : chaque appui propose un autre accord pour la place choisie, en essayant d'abord ceux qui s'enchaînent
+  // avec les deux voisins (d'une autre fonction, puis la même en d'autres couleurs), puis avec un seul voisin.
+  // On fait le tour de toutes les idées avant d'en redonner une. On l'entend tant qu'on tient le bouton.
+  let diceMemo = { k: '', tried: new Set() };
+  function rollSlot(i) {
+    const n = st.prog.length, cur = st.prog[i];
+    const prev = n > 1 ? st.prog[(i - 1 + n) % n] : null, next = n > 1 ? st.prog[(i + 1) % n] : null;
+    const k = [st.style, st.mode, i, prev, next].join(' ');
+    if (diceMemo.k !== k) diceMemo = { k, tried: new Set() };
+    diceMemo.tried.add(cur);
+    const tiers = slotOptions(st.style, st.mode, prev, next, cur);
+    for (let pass = 0; pass < 2; pass++) {
+      for (const tier of tiers) {
+        const free = tier.filter(t => !diceMemo.tried.has(t));
+        if (free.length) { const t = free[Math.floor(Math.random() * free.length)]; diceMemo.tried.add(t); return t; }
+      }
+      diceMemo.tried = new Set([cur]);   // toutes les idées ont été proposées : on refait le tour
+    }
+    return null;
+  }
+  function diceAt(i) {
+    const t = rollSlot(i);
+    if (!t) { toast('No other chord fits here'); return null; }
+    releaseAll(); pushHistory();
+    st.prog[i] = t; if (fresh === i) fresh = null;
+    renderPads();
+    return $('suite').querySelectorAll('.pad')[i];
+  }
+  let diceHeld = null;
+  $('editbar').addEventListener('pointerdown', e => {
+    const b = e.target.closest('[data-act="dice"]'); if (!b || b.disabled || sel === null || diceHeld) return;
+    const pad = diceAt(sel); if (pad) { padOn(pad); diceHeld = pad; }
+  });
+  const diceUp = () => { if (diceHeld) { padOff(diceHeld); diceHeld = null; } };
+  window.addEventListener('pointerup', diceUp);
+  window.addEventListener('pointercancel', diceUp);
+
+  // Glisser-déposer. Souris : on glisse dès que le pointeur bouge. Doigt : on tient un court instant (l'accord sonne),
+  // puis on glisse ; un doigt qui part tout de suite fait défiler la page, comme d'habitude.
+  let drag = null;
+  function dragCandidate(e, pad, box) {
+    const mouse = e.pointerType === 'mouse';
+    drag = { pad, box, pid: e.pointerId, x0: e.clientX, y0: e.clientY, armed: mouse, on: false, wrap: null, target: null, t: 0 };
+    if (!mouse) drag.t = setTimeout(() => { if (drag && drag.pad === pad && !drag.on) { drag.armed = true; pad.classList.add('lift'); } }, 280);
+  }
+  function dragEnd() {
+    const d = drag; if (!d) return null;
+    clearTimeout(d.t); drag = null;
+    if (d.wrap) d.wrap.remove();
+    d.pad.classList.remove('lift', 'dragging');
+    document.querySelectorAll('#suite .pad.drop').forEach(x => x.classList.remove('drop'));
+    $('suite').classList.remove('drop-end');
+    return d;
+  }
+  // Où lâcher : sur un pad de la suite, ou juste après le dernier (on ajoute l'accord à la fin)
+  function dropTarget(x, y) {
+    const el = document.elementFromPoint(x, y), pad = el && el.closest('#suite .pad');
+    if (pad) return { i: +pad.dataset.i, pad };
+    const pads = $('suite').querySelectorAll('.pad'), last = pads[pads.length - 1];
+    if (!last || st.prog.length >= MAX_CHORDS) return null;
+    const r = last.getBoundingClientRect(), box = $('suite').getBoundingClientRect();
+    const right = y >= r.top && y <= r.bottom && x > r.right && x <= box.right + 8;
+    const below = y > r.bottom && y <= r.bottom + 44 && x >= box.left && x <= box.right;
+    return right || below ? { end: true } : null;
+  }
+  function dragMove(e) {
+    const d = drag; if (!d || e.pointerId !== d.pid) return;
+    const dist = Math.hypot(e.clientX - d.x0, e.clientY - d.y0);
+    if (!d.on) {
+      if (!d.armed) { if (dist > 10) dragEnd(); return; }
+      if (dist < 6) return;
+      d.on = true;
+      const r = d.pad.getBoundingClientRect();
+      d.dx = d.x0 - r.left; d.dy = d.y0 - r.top;
+      d.wrap = document.createElement('div');
+      d.wrap.className = 'drag-ghost pads' + (d.box === 'suite' ? ' suite' : '');
+      d.wrap.style.width = r.width + 'px'; d.wrap.style.height = r.height + 'px';
+      const g = d.pad.cloneNode(true); g.classList.remove('held', 'sel', 'lift', 'drop'); g.removeAttribute('id');
+      d.wrap.appendChild(g); document.body.appendChild(d.wrap);
+      d.pad.classList.remove('lift'); d.pad.classList.add('dragging');
+    }
+    d.wrap.style.transform = `translate(${e.clientX - d.dx}px, ${e.clientY - d.dy}px)`;
+    const tg = dropTarget(e.clientX, e.clientY);
+    d.target = tg && !(d.box === 'suite' && tg.pad === d.pad) ? tg : null;
+    document.querySelectorAll('#suite .pad').forEach(x => x.classList.toggle('drop', !!d.target && x === d.target.pad));
+    $('suite').classList.toggle('drop-end', !!(d.target && d.target.end));
+    // Près du haut ou du bas de l'écran, la page défile
+    if (e.clientY < 70) window.scrollBy(0, -10); else if (e.clientY > innerHeight - 110) window.scrollBy(0, 10);
+  }
+  function doDrop(d, tg) {
+    const L = lockList();
+    if (d.box === 'suite') {
+      const j = +d.pad.dataset.i, to = tg.end ? st.prog.length - 1 : tg.i;
+      if (to === j) return;
+      releaseAll(); pushHistory();
+      const [t] = st.prog.splice(j, 1), [l] = L.splice(j, 1);
+      st.prog.splice(to, 0, t); L.splice(to, 0, l);
+      sel = to; fresh = null;
+    } else {
+      const j = +d.pad.dataset.oi;
+      if (!tg.end) { putOther(j, tg.i); return; }
+      releaseAll(); pushHistory();
+      st.prog.push(st.others[j]); L.push(false);
+      sel = st.prog.length - 1; fresh = null;
+    }
+    st.locks = L;
+    renderPads();
+  }
+  // Pendant un glisser au doigt, la page ne défile pas
+  document.addEventListener('touchmove', e => { if (drag && drag.armed) e.preventDefault(); }, { passive: false });
+
+  // N'importe quel accord : fondamentale, couleur et basse au choix, pour la place choisie (ou à la fin de la suite)
+  const OC_Q = ['maj','maj7','maj9','69','add9','maj7#11','m','m7','m9','m11','m6','m7b5','dim','7','9','13','7b9','7#9','sus4','9sus4'];
+  const ocLabel = q => q === 'maj' ? 'Major' : q === 'm' ? 'Minor' : Q[q].sym;
+  const oc = { root: 0, q: 'maj9', bass: null };
+  function ocTok() {
+    const off = (oc.root - st.key + 12) % 12, boff = oc.bass == null || oc.bass === oc.root ? null : (oc.bass - st.key + 12) % 12;
+    return spellTok(off, oc.q, boff, st.mode);
+  }
+  function renderOther() {
+    const flat = keyFlat(), t = ocTok(), c = info(t);
+    $('ocPrev').innerHTML = `<button class="pad" type="button" data-tok="${t}" aria-label="Play ${esc(c.name)}"><span class="num">Hold to hear</span>
+      <span class="ch"><b>${esc(c.rootName)}</b>${c.qBase ? `<i>${esc(c.qBase)}</i>` : ''}${c.qSlash ? `<i>${esc(c.qSlash)}</i>` : ''}</span><span class="rn">${esc(c.roman)}</span></button>`;
+    let h = '';
+    for (let k = 0; k < 12; k++) h += `<button type="button" data-r="${k}" aria-pressed="${k === oc.root}">${esc(noteName(k, flat))}</button>`;
+    $('ocRoot').innerHTML = h;
+    $('ocQual').innerHTML = OC_Q.map(q => `<button type="button" data-q="${q}" aria-pressed="${q === oc.q}">${esc(ocLabel(q))}</button>`).join('');
+    $('ocBass').innerHTML = `<option value="">Same as the root</option>` + [...Array(12).keys()].map(k => `<option value="${k}"${k === oc.bass ? ' selected' : ''}>${esc(noteName(k, flat))}</option>`).join('');
+    const full = sel === null && st.prog.length >= MAX_CHORDS;
+    $('ocUse').disabled = full;
+    $('ocUse').textContent = sel !== null ? `Put in place of ${sel + 1}` : full ? 'The progression is full' : 'Add at the end';
+  }
+  function openOther() {
+    if (!editing) return;
+    // On part de l'accord de la place choisie
+    const t = sel !== null ? st.prog[sel] : null, x = t && (isRaw(t) ? parseRaw(t).tok : t);
+    if (x) { const c = info(x), { q, b } = parseTok(x); Object.assign(oc, { root: c.root, q, bass: b ? c.bassPc : null }); }
+    else Object.assign(oc, { root: st.key, q: st.mode === 'min' ? 'm9' : 'maj9', bass: null });
+    renderOther(); openSheet('chordSheet');
+  }
+  function useOther() {
+    const t = ocTok();
+    if (sel === null && st.prog.length >= MAX_CHORDS) return;
+    closeSheets();
+    if (sel !== null && t === st.prog[sel]) return;
+    releaseAll(); pushHistory();
+    if (sel !== null) { st.prog[sel] = t; if (fresh === sel) fresh = null; }
+    else { st.prog.push(t); st.locks = lockList().concat(false); sel = st.prog.length - 1; fresh = null; }
+    renderPads(); showChord(null);
+  }
+  $('ocRoot').addEventListener('click', e => { const b = e.target.closest('[data-r]'); if (b) { oc.root = +b.dataset.r; renderOther(); } });
+  $('ocQual').addEventListener('click', e => { const b = e.target.closest('[data-q]'); if (b) { oc.q = b.dataset.q; renderOther(); } });
+  $('ocBass').addEventListener('change', e => { oc.bass = e.target.value === '' ? null : +e.target.value; renderOther(); });
+  $('ocUse').onclick = useOther;
+  $('pads').addEventListener('click', e => { if (e.target.closest('#otherTile')) openOther(); });
 
   // ---------- Son : 3 curseurs ----------
   const cutoffHz = v => 250 * Math.pow(2, v * 5.8);
@@ -1371,20 +1607,32 @@ body { margin: 0; -webkit-text-size-adjust: 100%; }
     if (editing && pad.dataset.i != null && sel !== h.sel) { sel = h.sel; renderEdit(); }
   }
   const padOf = e => e.target.closest('.pad');
-  // Au relâcher (vrai « pointerup », pas un défilement) : en mode Edit, un accord du dessous va dans la suite
+  // Au relâcher (vrai « pointerup », pas un défilement) : en mode Edit, un accord du dessous va dans la suite,
+  // ou, après un glisser, l'accord va là où on l'a lâché
   const up = e => {
-    const pad = padOf(e); if (!pad || pad.dataset.pid != e.pointerId || !held.has(pad)) return;
+    const pad = padOf(e);
+    if (drag && drag.pad === pad && drag.pid === e.pointerId) {
+      const d = dragEnd();
+      if (d.on) { padOff(pad); if (e.type === 'pointerup' && d.target) doDrop(d, d.target); return; }
+    }
+    if (!pad || pad.dataset.pid != e.pointerId || !held.has(pad)) return;
     if (e.type === 'pointercancel') { padCancel(pad); return; }
     padOff(pad); if (e.type === 'pointerup') swapWith(pad);
   };
-  ['suite', 'pads'].forEach(id => {
-    const box = $(id);
+  // Pads de la suite, accords du dessous, et l'aperçu de « Other chord »
+  ['suite', 'pads', 'ocPrev'].forEach(id => {
+    const box = $(id), dnd = id !== 'ocPrev';
     box.addEventListener('pointerdown', e => {
+      // Cadenas (mode Edit) : on garde ou on libère l'accord, sans le jouer
+      const lk = e.target.closest('.lk');
+      if (lk && editing) { e.preventDefault(); toggleLock(+lk.closest('.pad').dataset.i); return; }
       const pad = padOf(e); if (!pad) return;
       try { pad.setPointerCapture(e.pointerId); } catch (_) {}
       pad.dataset.pid = e.pointerId; padOn(pad);
       if (editing && pad.dataset.i != null) selectSlot(+pad.dataset.i);
+      if (editing && dnd && e.isPrimary) dragCandidate(e, pad, id);
     });
+    if (dnd) box.addEventListener('pointermove', dragMove);
     box.addEventListener('pointerup', up);
     box.addEventListener('pointercancel', up);
     box.addEventListener('lostpointercapture', up);
@@ -1392,7 +1640,7 @@ body { margin: 0; -webkit-text-size-adjust: 100%; }
     box.addEventListener('keydown', e => { const pad = padOf(e); if (pad && (e.key === ' ' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); padOn(pad); if (editing && pad.dataset.i != null) selectSlot(+pad.dataset.i); } });
     box.addEventListener('keyup', e => { const pad = padOf(e); if (pad && (e.key === ' ' || e.key === 'Enter') && held.has(pad)) { padOff(pad); swapWith(pad); } });
   });
-  const releaseAll = () => [...held.keys()].forEach(padOff);
+  const releaseAll = () => [...held.keys()].forEach(p => padOff(p));
   document.addEventListener('visibilitychange', () => { if (document.hidden) releaseAll(); });
 
   // ---------- MIDI : format d'échange du boîtier (MidiControlW, FORMAT_SUITES.md) ----------
@@ -1688,7 +1936,7 @@ body { margin: 0; -webkit-text-size-adjust: 100%; }
 
   // ---------- Feuilles ----------
   function openSheet(id) { closeSheets(); $(id).hidden = false; document.body.classList.add('sheet-open'); }
-  function closeSheets() { document.querySelectorAll('.sheet').forEach(x => { x.hidden = true; }); document.body.classList.remove('sheet-open'); }
+  function closeSheets() { releaseAll(); document.querySelectorAll('.sheet').forEach(x => { x.hidden = true; }); document.body.classList.remove('sheet-open'); }
   const sheetOpen = id => !$(id).hidden;
   document.querySelectorAll('.sheet').forEach(sh => sh.addEventListener('click', e => { if (e.target === sh || e.target.closest('[data-close]')) closeSheets(); }));
   document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSheets(); });
@@ -2076,7 +2324,12 @@ body { margin: 0; -webkit-text-size-adjust: 100%; }
     // On amène le bouton, la suite et les accords du dessous à l'écran
     if (editing) { const y = $('editBtn').getBoundingClientRect().top + window.scrollY - 10; if (y > window.scrollY) window.scrollTo({ top: y, behavior: 'smooth' }); }
   };
-  $('editbar').addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b && !b.disabled) editAction(b.dataset.act); });
+  $('editbar').addEventListener('click', e => {
+    const b = e.target.closest('[data-act]'); if (!b || b.disabled) return;
+    // Le dé agit dès qu'on le touche (pointerdown) ; au clavier (Entrée, Espace), il agit ici
+    if (b.dataset.act === 'dice') { if (e.detail === 0 && sel !== null) { const pad = diceAt(sel); if (pad) showChord(info(pad.dataset.tok)); } return; }
+    editAction(b.dataset.act);
+  });
   $('nota').addEventListener('click', e => {
     const b = e.target.closest('[data-fr]'); if (!b) return;
     st.fr = b.dataset.fr === '1'; savePrefs(); renderAll();
