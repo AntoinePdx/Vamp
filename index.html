@@ -112,7 +112,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 .pad .ch { display: flex; flex-wrap: wrap; align-items: baseline; font-size: 1.1rem; font-weight: 600; letter-spacing: -0.01em; line-height: 1.12; }
 .pad .ch b { font-weight: 600; white-space: nowrap; }
 .pad .ch i { font-style: normal; font-weight: 500; font-size: 0.86em; white-space: nowrap; }
-.pad .rn { font-family: var(--mono); font-size: 0.72rem; color: var(--muted); overflow-wrap: anywhere; }
+.pad .rn { font-family: var(--mono); font-size: 0.72rem; color: var(--muted); overflow-wrap: break-word; }
 .pad .num { font-family: var(--mono); font-size: 0.72rem; font-weight: 500; color: var(--accent); }
 .pad.held { background: var(--press); color: var(--press-ink); border-color: var(--press); transform: scale(0.97); }
 .pad.held .rn { color: inherit; opacity: .7; }
@@ -361,6 +361,11 @@ body.sheet-open { overflow: hidden; }
 .oc-prev .pad { min-height: 86px; }
 .oc-prev .pad .ch { font-size: 1.5rem; }
 .oc-prev .pad .rn { font-size: 0.74rem; }
+/* Degrés longs (« ♭VImaj7♯11 », « ♭VImaj9/♭VII ») : un peu plus petits, pour rester sur une ligne */
+.pad .rn.l { font-size: 0.64rem; letter-spacing: -0.02em; }
+.pad .rn.xl { font-size: 0.58rem; letter-spacing: -0.03em; }
+.pads.suite .pad .rn.l { font-size: 0.6rem; }
+.pads.suite .pad .rn.xl { font-size: 0.54rem; }
 .oc-part { display: flex; flex-direction: column; gap: 6px; }
 .oc-part .label { margin: 0; }
 .oc-q { grid-template-columns: repeat(5, minmax(0, 1fr)); row-gap: 2px; }
@@ -437,6 +442,21 @@ body.sheet-open { overflow: hidden; }
 /* Base : marges des encoches de l'iPhone, et l'attribut hidden toujours respecté */
 :root { padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
 body { margin: 0; -webkit-text-size-adjust: 100%; }
+/* Petit guide : la zone expliquée reste claire, le reste est voilé ; une bulle avec le texte */
+.link-btn { display: block; margin: 14px auto 0; background: none; border: 0; color: var(--muted); font: 500 0.85rem var(--font); text-decoration: underline; text-underline-offset: 3px; padding: 6px 4px; cursor: pointer; }
+.tips { position: fixed; inset: 0; z-index: 60; touch-action: none; }
+.tips-hole { position: fixed; border-radius: 16px; box-shadow: 0 0 0 200vmax rgba(20, 22, 40, .55); pointer-events: none; transition: top .25s ease, left .25s ease, width .25s ease, height .25s ease; }
+.tips-card { position: fixed; width: min(340px, calc(100vw - 32px)); background: #fff; color: var(--ink); border-radius: 16px; padding: 14px 16px 10px; box-shadow: 0 14px 40px rgba(0, 0, 0, .28); transition: top .25s ease, left .25s ease; }
+.tips-arrow { position: absolute; width: 14px; height: 14px; background: #fff; transform: rotate(45deg); }
+.tips-step { margin: 0; font: 500 0.72rem var(--mono); color: var(--muted); letter-spacing: .04em; }
+.tips-card h3 { margin: 3px 0 4px; font-size: 1.08rem; font-weight: 650; }
+.tips-text { margin: 0 0 8px; font-size: 0.93rem; line-height: 1.42; color: #4a4c55; }
+.tips-btns { display: flex; justify-content: space-between; align-items: center; }
+.tips-skip { background: none; border: 0; color: var(--muted); font: 500 0.92rem var(--font); padding: 10px 6px 10px 0; cursor: pointer; }
+.tips-next { background: var(--accent); color: #fff; border: 0; border-radius: 10px; padding: 10px 20px; font: 600 0.95rem var(--font); cursor: pointer; }
+.tips-next:active { transform: scale(0.98); }
+@media (hover: hover) and (pointer: fine) { .tips-next:hover { background: #2843c4; } .tips-skip:hover, .link-btn:hover { color: var(--ink); } }
+@media (prefers-reduced-motion: reduce) { .tips-hole, .tips-card { transition: none; } }
 [hidden] { display: none !important; }
 </style>
 </head>
@@ -518,6 +538,7 @@ body { margin: 0; -webkit-text-size-adjust: 100%; }
         <button type="button" data-fr="1">Do Ré Mi</button>
       </div>
     </div>
+    <button class="link-btn" id="tipsAgain" type="button">Show tips</button>
   </section>
 
   <div class="bar">
@@ -562,6 +583,16 @@ body { margin: 0; -webkit-text-size-adjust: 100%; }
 </div>
 <input type="file" id="fileIn" accept=".mid,.midi,audio/midi,audio/x-midi,audio/mid" multiple hidden>
 
+<div class="tips" id="tips" hidden>
+  <div class="tips-hole" id="tipsHole"></div>
+  <div class="tips-card" id="tipsCard" role="dialog" aria-modal="true" aria-labelledby="tipsTitle" aria-describedby="tipsText">
+    <i class="tips-arrow" id="tipsArrow" aria-hidden="true"></i>
+    <p class="tips-step" id="tipsStep"></p>
+    <h3 id="tipsTitle"></h3>
+    <p class="tips-text" id="tipsText"></p>
+    <div class="tips-btns"><button type="button" class="tips-skip" id="tipsSkip">Skip</button><button type="button" class="tips-next" id="tipsNext">Next</button></div>
+  </div>
+</div>
 <div class="toast" id="toast" hidden></div>
 <button class="update" id="update" type="button" hidden>New version ready · <b>Tap to reload</b></button>
 
@@ -1279,6 +1310,8 @@ body { margin: 0; -webkit-text-size-adjust: 100%; }
     const sel = $('keys').querySelector('[aria-pressed="true"]');
     if (sel) { const box = $('keys'); box.scrollLeft = sel.offsetLeft - box.clientWidth / 2 + sel.clientWidth / 2; }
   }
+  // Degré trop long pour une ligne : il passe à la ligne entre le degré et la couleur, ou après « / » (♭VI·maj7♯11, ♭VImaj9/·♭VII)
+  const rnHTML = r => esc(r).replace(/^([♭♯b#]?[ivIV]+)(?=\S)/, '$1<wbr>').replace(/\//g, '/<wbr>');
   // Nom découpé en fondamentale + couleur : le retour à la ligne ne coupe jamais au milieu d'un mot
   function padHTML(t, pos, idx) {
     const c = info(t);
@@ -1288,7 +1321,7 @@ body { margin: 0; -webkit-text-size-adjust: 100%; }
     return `<button class="pad${long}" type="button" data-tok="${t}" ${pos ? 'data-i' : 'data-oi'}="${idx}" aria-label="Play ${esc(c.name)}">
       ${pos ? `<span class="num">${pos}</span>` : ''}${pos && pos <= 4 ? LK_HTML : ''}${idx < 12 ? `<span class="kb" aria-hidden="true">${esc(kbLabel(KB_ROWS[pos ? 'suite' : 'pads'][idx]))}</span>` : ''}
       <span class="ch"><b>${esc(c.rootName)}</b>${c.qBase ? `<i>${esc(c.qBase)}</i>` : ''}${c.qSlash ? `<i>${esc(c.qSlash)}</i>` : ''}</span>
-      <span class="rn">${esc(c.roman)}</span></button>`;
+      <span class="rn${c.roman.length >= 11 ? ' xl' : c.roman.length >= 9 ? ' l' : ''}">${rnHTML(c.roman)}</span></button>`;
   }
   // Accords du dessous : en mode Edit, ceux qui vont bien à la place choisie (ou dans la case vide) ;
   // sinon les 12 autres accords du style
@@ -2742,6 +2775,68 @@ body { margin: 0; -webkit-text-size-adjust: 100%; }
   });
   applyPicker();
 
+  // ---------- Petit guide : au premier lancement (une fois), ou avec « Show tips » ----------
+  const TIPS_KEY = 'vamp-tips';
+  const fineMQ = matchMedia('(hover: hover) and (pointer: fine)');
+  const TIPS = [
+    { el: () => $('suite'), title: 'Hold to play',
+      text: () => 'Hold a pad to hear its chord, let go to stop.' + (fineMQ.matches ? ' On a keyboard, hold the key shown on the pad.' : '') },
+    { el: () => document.querySelector('.gen-wrap'), title: 'Generate',
+      text: () => 'A new progression in this style and key. Tap the number for 4 or 8 chords. The arrows go back and forth.' },
+    { el: () => $('editBtn'), title: 'Edit',
+      text: () => 'Choose a chord of the progression, then tap one below to replace it: the best fits come first. You can also drag, add or remove chords.' },
+    { el: () => $('save'), title: 'Save',
+      text: () => 'Keep the progression in your library, or send it to your controller as a MIDI file.' }
+  ];
+  let tipI = -1;
+  function placeTip() {
+    if (tipI < 0) return;
+    const el = TIPS[tipI].el(), r = el.getBoundingClientRect(), pad = 6, vw = innerWidth, vh = innerHeight;
+    const hole = $('tipsHole'), card = $('tipsCard'), arrow = $('tipsArrow');
+    Object.assign(hole.style, { left: r.left - pad + 'px', top: r.top - pad + 'px', width: r.width + 2 * pad + 'px', height: r.height + 2 * pad + 'px' });
+    const cw = card.offsetWidth, ch = card.offsetHeight, cx = r.left + r.width / 2;
+    const left = Math.max(16, Math.min(vw - cw - 16, cx - cw / 2));
+    // La bulle se met du côté où il y a le plus de place (au-dessus d'un bouton du bas, sous un élément du haut)
+    const above = r.top - pad - 14 - ch >= 8 && (r.top > vh - r.bottom || r.bottom + pad + 14 + ch > vh - 8);
+    const top = above ? r.top - pad - 14 - ch : Math.min(vh - ch - 8, r.bottom + pad + 14);
+    card.style.left = left + 'px'; card.style.top = Math.max(8, top) + 'px';
+    arrow.style.left = Math.max(14, Math.min(cw - 28, cx - left - 7)) + 'px';
+    arrow.style.top = above ? '' : '-7px'; arrow.style.bottom = above ? '-7px' : '';
+  }
+  function showTip(i) {
+    tipI = i;
+    const t = TIPS[i], el = t.el();
+    $('tipsStep').textContent = `${i + 1} / ${TIPS.length}`;
+    $('tipsTitle').textContent = t.title; $('tipsText').textContent = t.text();
+    $('tipsNext').textContent = i === TIPS.length - 1 ? 'Got it' : 'Next';
+    $('tipsSkip').hidden = i === TIPS.length - 1;
+    // L'élément expliqué doit être à l'écran, au-dessus de la barre du bas (qui, elle, est toujours visible)
+    if (!el.closest('.bar')) {
+      const r = el.getBoundingClientRect(), barTop = document.querySelector('.bar').getBoundingClientRect().top;
+      if (r.top < 8 || r.bottom > barTop - 8) window.scrollBy({ top: r.top - Math.max(16, (barTop - r.height) / 2), behavior: 'instant' });
+    }
+    placeTip();
+    if (fineMQ.matches) $('tipsNext').focus({ preventScroll: true });
+  }
+  let tipsY = 0;
+  function openTips() {
+    releaseAll(); closeSheets();
+    if (editing) $('editBtn').click();
+    tipsY = scrollY; $('tips').hidden = false; showTip(0);
+  }
+  function closeTips() {
+    tipI = -1; $('tips').hidden = true;
+    try { localStorage.setItem(TIPS_KEY, '1'); } catch (e) {}
+    window.scrollTo({ top: tipsY, behavior: 'instant' });
+  }
+  $('tipsNext').onclick = () => { if (tipI < TIPS.length - 1) showTip(tipI + 1); else closeTips(); };
+  $('tipsSkip').onclick = closeTips;
+  $('tipsAgain').onclick = openTips;
+  // Un appui à côté de la bulle ne joue rien (le voile arrête les doigts)
+  $('tips').addEventListener('pointerdown', e => { if (!e.target.closest('.tips-card')) e.preventDefault(); });
+  document.addEventListener('keydown', e => { if (tipI >= 0 && e.key === 'Escape') { e.stopImmediatePropagation(); closeTips(); } }, true);
+  addEventListener('resize', placeTip); addEventListener('scroll', placeTip, { passive: true });
+
   if (!restoreCurrent()) firstProg();
   renderAll();
   layoutLib();
@@ -2756,6 +2851,9 @@ body { margin: 0; -webkit-text-size-adjust: 100%; }
     navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadSW) $('update').hidden = false; });
   }
   $('update').onclick = () => location.reload();
+  // Premier lancement : le guide, une fois la page posée
+  let seenTips = true; try { seenTips = !!localStorage.getItem(TIPS_KEY); } catch (e) {}
+  if (!seenTips) setTimeout(() => { if (document.body.classList.contains('sheet-open') || !$('tips').hidden) return; openTips(); }, 700);
 })();
 </script>
 </body>
