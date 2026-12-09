@@ -1,6 +1,6 @@
 // Service worker : garde l'appli en mémoire pour qu'elle s'ouvre hors connexion.
 // Quand tu modifies l'appli, change le numéro de version ci-dessous pour forcer la mise à jour.
-const VERSION = 'vamp-v15';
+const VERSION = 'vamp-v16';
 const APP_FILES = [
   './',
   './index.html',
