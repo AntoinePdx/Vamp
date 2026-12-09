@@ -349,6 +349,25 @@ body.sheet-open { overflow: hidden; }
 .oc-q button { font-size: 0.78rem; padding: 8px 0; }
 #ocRoot button { font-size: 0.86rem; padding: 7px 0; }
 .field select { font: 600 1rem var(--font); color: var(--ink); padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; }
+/* Feuilles : elles glissent depuis le bas (téléphone) ou apparaissent au centre (grand écran) ; la poignée sert à les tirer */
+@keyframes sheet-in { from { background-color: rgba(20, 22, 40, 0); } }
+@keyframes sheet-out { to { background-color: rgba(20, 22, 40, 0); } }
+@keyframes card-up { from { transform: translateY(100%); } }
+@keyframes card-down { to { transform: translateY(100%); } }
+@keyframes card-pop { from { transform: translateY(14px) scale(.98); opacity: 0; } }
+@keyframes card-unpop { to { transform: translateY(10px) scale(.98); opacity: 0; } }
+.sheet { animation: sheet-in .22s ease; }
+.sheet-card { animation: card-up .3s cubic-bezier(.2, .8, .25, 1); }
+.sheet.closing { animation: sheet-out .22s ease forwards; pointer-events: none; }
+.sheet.closing .sheet-card { animation: card-down .22s cubic-bezier(.4, 0, .9, .6) forwards; }
+.grab { flex: none; width: 40px; height: 5px; margin: -6px auto -2px; border-radius: 3px; background: #d5d7dd; }
+@media (max-width: 699px) { .grab, .sheet-head { touch-action: none; } .sheet-head { cursor: grab; } }
+@media (min-width: 700px) {
+  .grab { display: none; }
+  .sheet-card { animation-name: card-pop; animation-duration: .2s; }
+  .sheet.closing .sheet-card { animation-name: card-unpop; animation-duration: .18s; }
+}
+@media (prefers-reduced-motion: reduce) { .sheet, .sheet-card, .sheet.closing, .sheet.closing .sheet-card { animation: none !important; } }
 </style>
 <style>
 /* Base : marges des encoches de l'iPhone, et l'attribut hidden toujours respecté */
@@ -1935,9 +1954,50 @@ body { margin: 0; -webkit-text-size-adjust: 100%; }
   const escA = x => esc(x).replace(/"/g, '&quot;');
 
   // ---------- Feuilles ----------
-  function openSheet(id) { closeSheets(); $(id).hidden = false; document.body.classList.add('sheet-open'); }
-  function closeSheets() { releaseAll(); document.querySelectorAll('.sheet').forEach(x => { x.hidden = true; }); document.body.classList.remove('sheet-open'); }
-  const sheetOpen = id => !$(id).hidden;
+  // Elles glissent depuis le bas (au centre sur grand écran) et repartent de même ; sur téléphone, on les ferme
+  // aussi en tirant leur haut vers le bas.
+  const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function hideSheet(x) { clearTimeout(x._t); x.classList.remove('closing'); x.hidden = true; x.firstElementChild.style.transform = ''; }
+  function openSheet(id) {
+    closeSheets(true);
+    const x = $(id); clearTimeout(x._t); x.classList.remove('closing'); x.hidden = false;
+    document.body.classList.add('sheet-open');
+  }
+  function closeSheets(now) {
+    releaseAll();
+    document.querySelectorAll('.sheet').forEach(x => {
+      if (x.hidden) return;
+      if (now === true || calm()) { hideSheet(x); return; }
+      if (x.classList.contains('closing')) return;
+      x.classList.add('closing'); x._t = setTimeout(() => hideSheet(x), 230);
+    });
+    document.body.classList.remove('sheet-open');
+  }
+  const sheetOpen = id => !$(id).hidden && !$(id).classList.contains('closing');
+  document.querySelectorAll('.sheet-card').forEach(card => {
+    card.insertAdjacentHTML('afterbegin', '<div class="grab" aria-hidden="true"></div>');
+    let y0 = null, t0 = 0, dy = 0, pid = null;
+    card.addEventListener('pointerdown', e => {
+      if (innerWidth >= 700 || !e.target.closest('.grab, .sheet-head') || e.target.closest('button, input, select')) return;
+      y0 = e.clientY; t0 = e.timeStamp; dy = 0; pid = e.pointerId;
+      try { card.setPointerCapture(pid); } catch (_) {}
+      card.style.transition = 'none';
+    });
+    card.addEventListener('pointermove', e => {
+      if (y0 == null || e.pointerId !== pid) return;
+      dy = Math.max(0, e.clientY - y0); card.style.transform = dy ? `translateY(${dy}px)` : '';
+    });
+    const end = e => {
+      if (y0 == null || e.pointerId !== pid) return;
+      const v = dy / Math.max(1, e.timeStamp - t0); y0 = pid = null;
+      card.style.transition = '';
+      if (e.type === 'pointerup' && (dy > 90 || (dy > 24 && v > 0.6))) { closeSheets(); return; }
+      card.style.transition = 'transform .2s ease'; card.style.transform = '';
+      setTimeout(() => { card.style.transition = ''; }, 220);
+    };
+    card.addEventListener('pointerup', end);
+    card.addEventListener('pointercancel', end);
+  });
   document.querySelectorAll('.sheet').forEach(sh => sh.addEventListener('click', e => { if (e.target === sh || e.target.closest('[data-close]')) closeSheets(); }));
   document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSheets(); });
 
